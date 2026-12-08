@@ -38,6 +38,7 @@ body{min-height:100%;display:flex;flex-direction:column;align-items:center;paddi
 #ent input{width:100%;font-size:26px;text-align:center;background:#0c0d0f;color:#fff;border:1px solid #444;border-radius:10px;padding:10px;margin:12px 0;-webkit-user-select:text;user-select:text}
 #ent button{font-size:16px;font-weight:700;padding:12px 22px;border-radius:10px;border:0;margin:0 5px;background:#3a4049;color:#fff}
 #ent button.ok{background:#2563a8}
+#raw{position:fixed;inset:0;background:rgba(0,0,0,.8);display:none;align-items:center;justify-content:center;z-index:9}#raw.on{display:flex}#raw div{background:#1c1f24;border-radius:16px;padding:16px;width:min(92vw,420px);text-align:center}#raw textarea{width:100%;height:46vh;background:#0c0d0f;color:#9fb;font:10px ui-monospace,monospace;border:1px solid #444;border-radius:8px;-webkit-user-select:text;user-select:text}#raw button{margin-top:10px;padding:12px 24px;border:0;border-radius:10px;background:#2563a8;color:#fff;font-weight:700;font-size:15px}
 #err{font:11px ui-monospace,monospace;color:#8b95a1;max-width:min(94vw,410px);margin-top:10px;word-break:break-all;-webkit-user-select:text;user-select:text}
 </style>
 </head>
@@ -52,15 +53,16 @@ body{min-height:100%;display:flex;flex-direction:column;align-items:center;paddi
     <div class="col"><div class="lab">Mute</div><button class="bt big" id="bR">▶</button><div class="lab b">&nbsp;</div></div>
   </div>
 </div>
-<div id="cbar"><button id="cbtn">Connect Radiacode</button></div>
+<div id="cbar"><button id="cbtn">Connect Radiacode</button><button id="xbtn" style="background:#2a2d33;color:#cfd5db;border:0;border-radius:22px;padding:12px 16px;font-size:13px">Raw data</button></div>
 <div id="err"></div>
+<div id="raw"><div><div style="margin-bottom:8px">Spectrum reply (select all, copy)</div><textarea id="rawT" readonly></textarea><button id="rawC">Close</button></div></div>
 <div id="ent"><div><div id="entL">Threshold</div><input id="entI" type="number" step="any" inputmode="decimal"><button id="entC">Cancel</button><button class="ok" id="entO">OK</button></div></div>
 
 <script>
 const $=id=>document.getElementById(id);
 const SVC='e63215e5-7003-49d8-96b0-b024798fb901',WCH='e63215e6-7003-49d8-96b0-b024798fb901',NCH='e63215e7-7003-49d8-96b0-b024798fb901';
 const CPS_PER_USVH=30,CATS=['NORM','MED','IND','SNM'],PAGES=['MAIN','SPECTRUM','GRAPH','DOSE / ID'],WINS=[60,300,1800,0],RESP=['F','A','S'],RN={F:'Fast',A:'Auto',S:'Slow'};
-let cfg={main:'DOSE',ds:'SV',cu:'CPS',thr:[0.5,2,10],sm:'F',sound:true,alarm:true,win:1,vol:.6,trig:{NORM:false,MED:true,IND:true,SNM:true}};
+let cfg={main:'DOSE',ds:'SV',cu:'CPS',thr:[0.5,2,10],sm:'F',sound:true,alarm:true,win:1,vol:.6,voice:0,trig:{NORM:false,MED:true,IND:true,SNM:true}};
 try{const o=JSON.parse(localStorage.getItem('radeye3')||'{}');Object.assign(cfg,o);cfg.trig=Object.assign({NORM:false,MED:true,IND:true,SNM:true},o.trig)}catch(e){}
 const save=()=>{try{localStorage.setItem('radeye3',JSON.stringify(cfg))}catch(e){}};
 const err=t=>{$('err').textContent=t};
@@ -98,20 +100,33 @@ function calcLevel(d){if(d==null||!cfg.alarm)return 0;const[a,b,c]=cfg.thr;
   if(d>=c||(level===3&&d>=.9*c))return 3;if(d>=b||(level===2&&d>=.9*b))return 2;if(d>=a||(level>=1&&d>=.9*a))return 1;return 0}
 
 /* ---------- audio ---------- */
-let ac,chirp,mg,alO,alG;
+let ac,chirp,mg,alO,alG,VB=[],GR=[];
+const VOICES=['Ludlum chirp','GR-135','Geiger tick','Alpha thud','Beta zap','Gamma ping','Particle mix'];
+function mkBuf(ms,fn){const sr=ac.sampleRate,n=Math.floor(sr*ms/1000),b=ac.createBuffer(1,n,sr),w=b.getChannelData(0);let mx=1e-9;for(let i=0;i<n;i++){w[i]=fn(i/sr,i/n);mx=Math.max(mx,Math.abs(w[i]))}for(let i=0;i<n;i++)w[i]=w[i]/mx*.85;return b}
 function audioInit(){
   if(ac){ac.resume&&ac.resume();return}
-  try{ac=new(window.AudioContext||window.webkitAudioContext)();ac.resume&&ac.resume();
-    const sr=ac.sampleRate,n=Math.floor(sr*.0065);chirp=ac.createBuffer(1,n,sr);const w=chirp.getChannelData(0);
-    for(let i=0;i<n;i++){const t=i/sr;w[i]=Math.sin(2*Math.PI*2600*Math.exp(-t/.0022)*t)*Math.pow(Math.sin(Math.PI*t/.0065),1.2)*.85}
+  try{ac=new(window.AudioContext||window.webkitAudioContext)();ac.resume&&ac.resume();const TP=2*Math.PI;
+    chirp=mkBuf(6.5,(t,u)=>Math.sin(TP*2600*Math.exp(-t/.0022)*t)*Math.pow(Math.sin(Math.PI*u),1.2));
+    for(let k=0;k<16;k++){const f=550*Math.pow(4000/550,k/15);GR.push(mkBuf(15,(t,u)=>(Math.sin(TP*f*t)+.4*Math.sin(TP*f*2.02*t))*Math.sin(Math.PI*u)))}
+    VB[2]=mkBuf(3,(t,u)=>(Math.random()*2-1)*Math.exp(-u*7)+.5*Math.sin(TP*4200*t)*Math.exp(-u*9));
+    VB[3]=mkBuf(28,(t,u)=>Math.sin(TP*(170-60*u)*t)*Math.exp(-u*4.5)+.45*(Math.random()*2-1)*Math.exp(-u*14));
+    VB[4]=mkBuf(14,(t,u)=>Math.sin(TP*(900*t+(3400-900)*(t-t*t/.014/2)))*Math.exp(-u*3.2));
+    VB[5]=mkBuf(34,(t,u)=>(Math.sin(TP*1800*t)+.5*Math.sin(TP*3610*t)+.25*Math.sin(TP*5430*t))*Math.exp(-u*5.5)*Math.min(1,u*40));
     mg=ac.createGain();mg.connect(ac.destination);alO=ac.createOscillator();alG=ac.createGain();alG.gain.value=0;alO.connect(alG);alG.connect(mg);alO.start();setInterval(audioTick,25)
   }catch(e){err('Audio: '+e)}
 }
 function poisson(l){const L=Math.exp(-l);let k=0,p=1;do{k++;p*=Math.random()}while(p>L);return k-1}
+function click(){
+  let b,pr=1,v=cfg.voice;
+  if(v===6)v=[3,4,5,3,4,5,2][Math.floor(Math.random()*7)];
+  if(v===0){b=chirp;pr=.8+.55*Math.min(3.2,Math.log10(1+cval))}
+  else if(v===1){b=GR[Math.round(Math.min(1,Math.log10(1+cval)/Math.log10(301))*15)]}
+  else{b=VB[v];pr=.92+Math.random()*.16}
+  const s=ac.createBufferSource();s.buffer=b;s.playbackRate.value=pr;s.connect(mg);s.start(ac.currentTime+Math.random()*.025);
+}
 function audioTick(){
   if(!ac)return;mg.gain.value=cfg.vol**2;
-  if(cfg.sound&&cval>0){const n=poisson(Math.min(cval,100)*.025),pf=.8+.55*Math.min(3.2,Math.log10(1+cval));
-    for(let i=0;i<n;i++){const s=ac.createBufferSource();s.buffer=chirp;s.playbackRate.value=pf;s.connect(mg);s.start(ac.currentTime+Math.random()*.025)}}
+  if(cfg.sound&&cval>0){const n=poisson(Math.min(cval,100)*.025);for(let i=0;i<n;i++)click()}
   const lv=(level&&!muted)?level:0,t=ac.currentTime;let on=false,f=2400;
   if(lv===1){const tp=t%1.1;on=tp<.08||(tp>.16&&tp<.24)}else if(lv===2){on=true;f=Math.floor(t*12)%2?3100:2200}else if(lv===3){on=(t%.4)<.3;f=Math.floor(t*16)%2?3500:1600}
   alO.frequency.value=f;alG.gain.value=on?.45:0;
@@ -221,7 +236,7 @@ function menuItems(){return[
  ['Count Unit',cfg.cu.toLowerCase(),()=>cfg.cu=cfg.cu==='CPS'?'CPM':'CPS'],
  ['Warn Threshold [1]',rate(cfg.thr[0]).join(' '),()=>entry(0)],['Alarm Threshold [2]',rate(cfg.thr[1]).join(' '),()=>entry(1)],['Evac Threshold [3]',rate(cfg.thr[2]).join(' '),()=>entry(2)],
  ['Response Mode',RN[cfg.sm],()=>cfg.sm=RESP[(RESP.indexOf(cfg.sm)+1)%3]],
- ['Audio Clicks',cfg.sound?'ON':'OFF',()=>{audioInit();cfg.sound=!cfg.sound}],['Alarm Sound',cfg.alarm?'ON':'OFF',()=>cfg.alarm=!cfg.alarm],
+ ['Audio Clicks',cfg.sound?'ON':'OFF',()=>{audioInit();cfg.sound=!cfg.sound}],['Audio Profile',VOICES[cfg.voice],()=>{audioInit();cfg.voice=(cfg.voice+1)%VOICES.length;if(ac)click()}],['Alarm Sound',cfg.alarm?'ON':'OFF',()=>cfg.alarm=!cfg.alarm],
  ...CATS.map(c=>['Trigger '+c,cfg.trig[c]?'ON':'OFF',()=>cfg.trig[c]=!cfg.trig[c]]),
  ['ID Window',WINS[cfg.win]?WINS[cfg.win]/60+' min':'All',()=>{cfg.win=(cfg.win+1)%4;analyze()}],
  ['Reset Dose','[EXEC]',()=>{S.dbase=S.dint}],['Reset Peak','[EXEC]',()=>{S.peak=0}],['Reset Spectrum','[EXEC]',()=>{S.diffs=[];ID={ids:[],msg:'',tot:0};lockName=null}],
@@ -284,25 +299,33 @@ function parseBuf(dv){
     else if(k===6)p+=6;else if(k===7)p+=4;else{err('Unknown record eid='+eid+' gid='+gid);break}}
   return out;
 }
-/* Spectrum: raw uint32 list, or compressed groups [u16 = count<<4 | width] – several width tables are tried and validated */
-const TABS=[[[0,'d'],[1,'d'],[2,'d'],[3,'d'],[4,'d']],[[0,'d'],[1,'d'],[2,'d'],[3,'d'],[4,'a']],[[0,'d'],[1,'d'],[2,'d'],[4,'d'],[4,'a']],[[0,'a'],[1,'d'],[2,'d'],[3,'d'],[4,'d']],[[0,'d'],[1,'d'],[2,'d'],[4,'d']]];
-function tryTab(dv,p,end,tab){
+/* Spectrum: raw uint32 list, or compressed groups [u16 = count<<4 | code]. The byte width / delta-or-absolute meaning of each code is searched and validated (exactly 1024 channels, no negatives, all bytes used). */
+const OPTS=[[0,'d'],[1,'d'],[2,'d'],[3,'d'],[4,'d'],[4,'a'],[1,'a'],[2,'a'],[3,'a'],[0,'a']];
+function decWith(dv,p,end,map){
   const o=[];let last=0;
-  while(p+2<=end){const u=dv.getUint16(p,!0);p+=2;const cnt=(u>>4)&4095,t=tab[u&15];if(!t)return null;const[n,m]=t;
-    for(let i=0;i<cnt;i++){if(p+n>end)return null;let v=0;
+  while(p+2<=end){const u=dv.getUint16(p,!0);p+=2;const cnt=(u>>4)&4095,vl=u&15,t=map[vl];
+    if(cnt===0)continue;if(!t)return{need:vl};const[n,m]=t;
+    for(let i=0;i<cnt;i++){if(p+n>end)return{};let v=0;
       if(n===1)v=dv.getInt8(p);else if(n===2)v=dv.getInt16(p,!0);else if(n===3)v=dv.getUint8(p)|(dv.getUint8(p+1)<<8)|(dv.getInt8(p+2)<<16);else if(n===4)v=m==='a'?dv.getUint32(p,!0):dv.getInt32(p,!0);
-      p+=n;if(m==='a')last=v;else last+=v;if(last<0||o.length>=1024)return null;o.push(last)}}
-  return p===end&&o.length===1024?o:null;
+      p+=n;if(m==='a')last=v;else last+=v;if(last<0||o.length>=1024)return{};o.push(last)}}
+  return p===end&&o.length===1024?{c:o}:{};
 }
 function decSpec(dv,p,end){
   if(end-p===4096){const c=[];for(let i=p;i<end;i+=4)c.push(dv.getUint32(i,!0));return{c,f:'raw'}}
-  for(let t=0;t<TABS.length;t++){const c=tryTab(dv,p,end,TABS[t]);if(c)return{c,f:'v1.'+t}}return null;
+  const found=[];let steps=0;
+  (function dfs(map){if(++steps>30000)return;const r=decWith(dv,p,end,map);if(r.c){found.push([r.c,{...map}]);return}if(r.need==null)return;
+    for(const op of OPTS){map[r.need]=op;dfs(map)}delete map[r.need]})({});
+  if(!found.length)return null;
+  const rough=c=>{let x=0;for(let i=1;i<1024;i++)x+=Math.abs(Math.log1p(c[i])-Math.log1p(c[i-1]));return x};
+  found.sort((x,y)=>rough(x[0])-rough(y[0]));
+  return{c:found[0][0],f:'v1 '+Object.entries(found[0][1]).map(([k,v])=>k+':'+v[0]+v[1]).join(',')+' ('+found.length+')'};
 }
 async function readSpectrum(){
   const dv=await exec(0x0826,u32(0x200)),rc=dv.getUint32(0,!0),fl=dv.getUint32(4,!0);
   if(rc!==1)throw new Error('rc='+rc);
   const end=Math.min(8+fl,dv.byteLength),a=[dv.getFloat32(12,!0),dv.getFloat32(16,!0),dv.getFloat32(20,!0)];
   const head=Array.from({length:Math.min(12,end-24)},(_,i)=>dv.getUint8(24+i).toString(16).padStart(2,'0')).join('');
+  let hx='';for(let i=0;i<end;i++)hx+=dv.getUint8(i).toString(16).padStart(2,'0');S.rawHex=hx;
   const r=decSpec(dv,24,end);
   if(!r){S.specInfo='FAIL len='+(end-24)+' hex='+head;throw new Error('Spectrum format not recognised, len='+(end-24)+' hex='+head)}
   S.calib=a;S.specInfo='OK '+r.f+' '+(end-24)+'B';S.specOk=true;const c=r.c,prev=S.sprev;
@@ -350,6 +373,7 @@ $('bU').onclick=()=>mv(-1);$('bD').onclick=()=>mv(1);
 $('bR').onclick=()=>{if(!S.conn)return;if(level&&!muted){muted=true;mutedLevel=level}else if(inMenu){menuItems()[mIdx][2]();save()}else mv(1)};
 $('lcd').onclick=()=>{if(!S.conn||inMenu||page!==0)return;const seqs=[['DOSE','SV'],['DOSE','R'],['COUNT','CPS'],['COUNT','CPM']];
   let i=cfg.main==='DOSE'?(R()?1:0):(cfg.cu==='CPM'?3:2);i=(i+1)%4;const[m,u]=seqs[i];cfg.main=m;if(m==='DOSE')cfg.ds=u;else cfg.cu=u;save()};
+$('xbtn').onclick=()=>{$('rawT').value=S.rawHex||'(no spectrum reply received yet)';$('raw').classList.add('on')};$('rawC').onclick=()=>$('raw').classList.remove('on');
 $('cbtn').onclick=()=>{audioInit();S.conn?disconnect():connect()};
 requestAnimationFrame(frame);
 </script>
