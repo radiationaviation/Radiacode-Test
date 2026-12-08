@@ -2,367 +2,356 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>RadEye · Radiacode</title>
-<meta name="claude:search" content="Mobile Web Bluetooth app that reads a Radiacode 102 and presents it like a Thermo RadEye SPRD: dose rate, count rate, alarm levels, Geiger clicks, live spectrum and automatic nuclide identification. Dark instrument look with LCD display, bottom tabs and a settings menu. Runs in Bluefy on iPhone.">
+<title>RadEye SPRD · Radiacode</title>
+<meta name="claude:search" content="Web Bluetooth app that turns an iPhone into a Thermo Scientific RadEye SPRD lookalike using a Radiacode 102: LCD with dose rate or count rate, scale bar, INVESTIGATE and NATURAL screens, spectrum, trend graph, setup menu, four hardware-style buttons, alarms and Geiger clicks. Open in Bluefy.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>☢️</text></svg>">
 <style>
-:root{color-scheme:dark;--bg:#0d0f12;--p:#171a1f;--p2:#20242b;--ln:#2c323b;--tx:#e6ebf1;--dim:#8a94a3;--ac:#4aa3ff;--ink:#0a1210;box-sizing:border-box}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font-family:-apple-system,system-ui,"Segoe UI",sans-serif;overscroll-behavior:none}
-#app{height:100%;max-width:560px;margin:0 auto;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-header{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--ln)}
-#led{width:11px;height:11px;border-radius:50%;background:#1c2b22;box-shadow:0 0 0 2px #000}
-#st{flex:1;font-size:13px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#bat{font:600 12px ui-monospace,monospace;color:var(--dim)}
-.ib{background:var(--p2);border:1px solid var(--ln);color:var(--tx);border-radius:10px;padding:7px 13px;font-size:14px;font-weight:600}
-main{flex:1;overflow-y:auto;padding:12px 14px}
-.pg{display:none}.pg.on{display:block}
-#lcd{border-radius:16px;padding:14px 16px 12px;color:var(--ink);background:#9ec2b8;border:2px solid #05090a;box-shadow:inset 0 2px 8px rgba(0,0,0,.25),0 6px 20px rgba(0,0,0,.5);transition:background .08s}
-.lr{display:flex;justify-content:space-between;font:700 11px ui-monospace,monospace;letter-spacing:.12em;opacity:.8}
-#val{font:700 clamp(60px,21vw,100px)/1 ui-monospace,Menlo,monospace;letter-spacing:-.03em;margin-top:8px;font-variant-numeric:tabular-nums}
-#unit{font:700 24px ui-monospace,monospace;margin-left:6px}
-.sub{display:flex;justify-content:space-between;flex-wrap:wrap;gap:2px 10px;font:600 13px ui-monospace,monospace;margin-top:8px;opacity:.85}
-#idb{margin-top:12px;background:var(--p);border:1px solid var(--ln);border-radius:14px;padding:12px 14px}
-#idb .n{font-size:22px;font-weight:700}#idb .m{font-size:13px;color:var(--dim);margin-top:2px}
-.tag{display:inline-block;font:700 11px ui-monospace,monospace;padding:2px 7px;border-radius:6px;background:var(--p2);margin-left:6px;vertical-align:middle}
-.tag.IND{background:#7a4a12}.tag.MED{background:#1d5a70}.tag.SNM{background:#7a1d1d}.tag.NORM{background:#24402f}
-canvas{width:100%;display:block;background:var(--p);border:1px solid var(--ln);border-radius:12px;margin-top:12px}
-nav{display:grid;grid-template-columns:repeat(4,1fr);background:var(--p);border-top:1px solid var(--ln)}
-nav button{background:none;border:0;color:var(--dim);padding:12px 0 10px;font-size:12px;font-weight:600;letter-spacing:.04em}
-nav button.on{color:var(--ac);box-shadow:inset 0 2px 0 var(--ac)}
-.card{background:var(--p);border:1px solid var(--ln);border-radius:14px;padding:4px 14px;margin-bottom:12px}
-.kv{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--ln);font-size:14px}.kv:last-child{border:0}.kv span:first-child{color:var(--dim)}
-.idr{padding:10px 0;border-bottom:1px solid var(--ln)}.idr:last-child{border:0}
-#conn{position:fixed;inset:0;z-index:5;background:rgba(5,7,9,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:30px;text-align:center}
-#conn h1{margin:0;font-size:26px}#conn p{margin:0;color:var(--dim);font-size:14px;max-width:320px}
-.go{background:var(--ac);color:#04121f;border:0;border-radius:14px;padding:16px 38px;font-size:17px;font-weight:700}
-#menu{position:fixed;inset:0;z-index:8;background:rgba(0,0,0,.6);display:none;align-items:flex-end}
-#menu.on{display:flex}
-#sheet{background:var(--p);width:100%;max-width:560px;margin:0 auto;border-radius:20px 20px 0 0;max-height:88%;overflow-y:auto;padding:16px 16px calc(20px + env(safe-area-inset-bottom,0px))}
-#sheet h3{margin:16px 0 8px;font-size:12px;letter-spacing:.1em;color:var(--dim);text-transform:uppercase}
-.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--p2);border-radius:10px;padding:3px;gap:3px}
-.seg button{background:none;border:0;color:var(--dim);padding:10px 2px;border-radius:8px;font-size:14px;font-weight:600}
-.seg button.on{background:var(--ac);color:#04121f}
-.row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;font-size:15px;gap:10px}
-input[type=number]{width:100px;background:var(--p2);color:var(--tx);border:1px solid var(--ln);border-radius:8px;padding:8px;font-size:16px;text-align:right}
-input[type=range]{width:170px}
-.sw{appearance:none;width:50px;height:30px;border-radius:15px;background:#3a414b;position:relative}
-.sw:checked{background:#2fbf71}.sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.15s}.sw:checked::after{left:23px}
-.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
-.btns button{background:var(--p2);border:1px solid var(--ln);color:var(--tx);border-radius:10px;padding:12px;font-size:14px;font-weight:600}
-.btns .red{color:#ff7a70}
-#dbg{font:11px ui-monospace,monospace;color:var(--dim);margin-top:10px;word-break:break-all;min-height:2.6em}
+:root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html,body{margin:0;background:#08090b;color:#dfe5ea;font-family:"Helvetica Neue",Arial,sans-serif;overscroll-behavior:none}
+body{min-height:100%;display:flex;flex-direction:column;align-items:center;padding:10px 0 24px}
+#dev{width:min(94vw,410px);background:radial-gradient(120% 80% at 50% 0,#33363c,#1a1c20 70%);border-radius:46px 46px 58px 58px/58px 58px 72px 72px;padding:20px 22px 26px;box-shadow:0 0 0 3px #0c0d0f,0 0 0 7px #25282d,0 20px 50px rgba(0,0,0,.7),inset 0 2px 3px rgba(255,255,255,.08);position:relative}
+#top{display:flex;align-items:center;justify-content:space-between;height:56px;padding:0 4px}
+#lens{width:30px;height:30px;border-radius:50%;background:#2a2d28;box-shadow:inset 0 0 6px #000,0 0 0 3px #14161a;transition:background .05s,box-shadow .05s}
+#logo{text-align:right;line-height:1}
+#logo b{display:block;color:#e2362b;font:700 25px/1 "Helvetica Neue",Arial,sans-serif;letter-spacing:-.5px}
+#logo span{font:600 9.5px/1.3 Arial,sans-serif;letter-spacing:.32em;color:#f2f4f6}
+#bez{background:#050607;border-radius:12px;padding:9px;box-shadow:inset 0 0 0 2px #2b2e33,0 1px 0 rgba(255,255,255,.07);margin-top:2px}
+#lcd{width:100%;aspect-ratio:430/260;display:block;border-radius:4px;cursor:pointer}
+#mdl{margin:16px 0 0;text-align:center}
+#mdl b{font:italic 800 25px/1 "Helvetica Neue",Arial,sans-serif;letter-spacing:-.5px;color:#f4f6f8}
+#mdl b i{font-size:25px}#mdl small{display:block;margin-top:4px;font:italic 500 12px Arial,sans-serif;color:#cfd5db}
+#pad{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;margin-top:22px;gap:6px}
+.col{display:flex;flex-direction:column;align-items:center;gap:6px}
+.lab{font:700 12px Arial,sans-serif;color:#eef1f4;text-align:center;line-height:1.15;min-height:28px;display:flex;align-items:flex-end}
+.lab.b{align-items:flex-start}
+.bt{border:0;background:radial-gradient(circle at 50% 30%,#fff,#d9dcdf 70%,#bfc3c8);color:#2b2e33;border-radius:50%;font-size:26px;box-shadow:0 4px 0 #8d9196,0 6px 10px rgba(0,0,0,.6);transition:transform .05s,box-shadow .05s}
+.bt:active{transform:translateY(3px);box-shadow:0 1px 0 #8d9196}
+.bt.big{width:86px;height:86px;font-size:34px}.bt.sm{width:62px;height:62px;font-size:24px}
+#mid{display:flex;flex-direction:column;align-items:center;gap:4px}
+#cbar{margin-top:18px;display:flex;gap:10px;align-items:center;font-size:13px;color:#8b95a1}
+#cbtn{background:#2563a8;color:#fff;border:0;border-radius:22px;padding:12px 26px;font-size:16px;font-weight:700}
+#ent{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;z-index:9}
+#ent.on{display:flex}
+#ent div{background:#1c1f24;border-radius:16px;padding:20px;width:min(86vw,320px);text-align:center}
+#ent input{width:100%;font-size:26px;text-align:center;background:#0c0d0f;color:#fff;border:1px solid #444;border-radius:10px;padding:10px;margin:12px 0;-webkit-user-select:text;user-select:text}
+#ent button{font-size:16px;font-weight:700;padding:12px 22px;border-radius:10px;border:0;margin:0 5px;background:#3a4049;color:#fff}
+#ent button.ok{background:#2563a8}
+#err{font:11px ui-monospace,monospace;color:#8b95a1;max-width:min(94vw,410px);margin-top:10px;word-break:break-all;-webkit-user-select:text;user-select:text}
 </style>
 </head>
 <body>
-<div id="app">
-<header><div id="led"></div><div id="st">Not connected</div><div id="bat"></div><button class="ib" id="bMenu">Menu</button></header>
-<main>
- <section class="pg on" id="p0">
-  <div id="lcd">
-   <div class="lr"><span id="mode">DOSE RATE</span><span id="lvl">NORMAL</span></div>
-   <div><span id="val">--.--</span><span id="unit">µSv/h</span></div>
-   <div class="sub"><span id="s1"></span><span id="s2"></span><span id="s3"></span></div>
+<div id="dev">
+  <div id="top"><div id="lens"></div><div id="logo"><b>Thermo</b><span>SCIENTIFIC</span></div></div>
+  <div id="bez"><canvas id="lcd" width="430" height="260"></canvas></div>
+  <div id="mdl"><b>RADEYE <i>SPRD</i></b><small>Spectroscopic Radiation Detector</small></div>
+  <div id="pad">
+    <div class="col"><div class="lab">Menu</div><button class="bt big" id="bL">◀</button><div class="lab b">&nbsp;</div></div>
+    <div id="mid"><div class="lab">Info /<br>Hold for ID</div><button class="bt sm" id="bU">▲</button><button class="bt sm" id="bD">▼</button><div class="lab b">On / Screen</div></div>
+    <div class="col"><div class="lab">Mute</div><button class="bt big" id="bR">▶</button><div class="lab b">&nbsp;</div></div>
   </div>
-  <div id="idb"><div class="n" id="idn">Waiting for data</div><div class="m" id="idm"></div></div>
-  <canvas id="g0" width="560" height="170"></canvas>
- </section>
- <section class="pg" id="p1">
-  <canvas id="sp" width="560" height="330"></canvas>
-  <div class="card" id="idl" style="margin-top:12px"></div>
- </section>
- <section class="pg" id="p2"><canvas id="g2" width="560" height="420"></canvas></section>
- <section class="pg" id="p3"><div class="card" id="inf"></div><div id="dbg"></div></section>
-</main>
-<nav id="nav"><button class="on" data-p="0">MAIN</button><button data-p="1">SPECTRUM</button><button data-p="2">TREND</button><button data-p="3">INFO</button></nav>
 </div>
-
-<div id="conn"><h1>RadEye · Radiacode</h1><p>Switch on your Radiacode and close the official app, then connect.</p><button class="go" id="bConn">Connect</button><p id="cerr" style="color:#ff7a70"></p></div>
-
-<div id="menu"><div id="sheet">
- <h3>Main display</h3><div class="seg" id="uSeg"><button data-u="0">µSv/h</button><button data-u="1">µR/h</button><button data-u="2">cps</button><button data-u="3">cpm</button></div>
- <h3>Alarm thresholds (µSv/h)</h3>
- <div class="row">Warning<input id="t1" type="number" step="any"></div>
- <div class="row">High alarm<input id="t2" type="number" step="any"></div>
- <div class="row">Evacuate<input id="t3" type="number" step="any"></div>
- <div class="row">Alarms enabled<input class="sw" type="checkbox" id="alOn"></div>
- <h3>Sound</h3>
- <div class="row">Click sound<input class="sw" type="checkbox" id="snd"></div>
- <div class="row">Volume<input id="vol" type="range" min="0" max="1" step="0.05"></div>
- <h3>Response</h3><div class="seg" id="smSeg"><button data-s="F">Fast</button><button data-s="A">Auto</button><button data-s="S">Slow</button></div>
- <h3>Identification triggers</h3>
- <div class="row">Natural (NORM)<input class="sw" type="checkbox" data-c="NORM"></div>
- <div class="row">Medical (MED)<input class="sw" type="checkbox" data-c="MED"></div>
- <div class="row">Industrial (IND)<input class="sw" type="checkbox" data-c="IND"></div>
- <div class="row">Nuclear material (SNM)<input class="sw" type="checkbox" data-c="SNM"></div>
- <div class="btns"><button id="bMute">Mute alarm</button><button id="bRstD">Reset dose</button><button id="bRstP">Reset peak</button><button id="bRstS">Reset spectrum</button><button id="bDisc" class="red">Disconnect</button><button id="bClose">Close</button></div>
-</div></div>
+<div id="cbar"><button id="cbtn">Connect Radiacode</button></div>
+<div id="err"></div>
+<div id="ent"><div><div id="entL">Threshold</div><input id="entI" type="number" step="any" inputmode="decimal"><button id="entC">Cancel</button><button class="ok" id="entO">OK</button></div></div>
 
 <script>
-const $=id=>document.getElementById(id),$$=s=>[...document.querySelectorAll(s)];
+const $=id=>document.getElementById(id);
 const SVC='e63215e5-7003-49d8-96b0-b024798fb901',WCH='e63215e6-7003-49d8-96b0-b024798fb901',NCH='e63215e7-7003-49d8-96b0-b024798fb901';
-const CPS_PER_USVH=30,UN=['µSv/h','µR/h','cps','cpm'];
-const COL={n:'#9ec2b8',i:'#8fb8d0',w:'#e2be52',a:'#d9534f',e:'#ff3333'};
-let cfg={unit:0,thr:[0.5,2,10],vol:.6,sound:true,alarm:true,sm:'F',trig:{NORM:false,MED:true,IND:true,SNM:true}};
-try{const o=JSON.parse(localStorage.getItem('radeye2')||'{}');Object.assign(cfg,o);cfg.trig=Object.assign({NORM:false,MED:true,IND:true,SNM:true},o.trig)}catch(e){}
-const save=()=>{try{localStorage.setItem('radeye2',JSON.stringify(cfg))}catch(e){}};
-const dbg=t=>{$('dbg').textContent=t};
+const CPS_PER_USVH=30,CATS=['NORM','MED','IND','SNM'],PAGES=['MAIN','SPECTRUM','GRAPH','DOSE / ID'],WINS=[60,300,1800,0],RESP=['F','A','S'],RN={F:'Fast',A:'Auto',S:'Slow'};
+let cfg={main:'DOSE',ds:'SV',cu:'CPS',thr:[0.5,2,10],sm:'F',sound:true,alarm:true,win:1,vol:.6,trig:{NORM:false,MED:true,IND:true,SNM:true}};
+try{const o=JSON.parse(localStorage.getItem('radeye3')||'{}');Object.assign(cfg,o);cfg.trig=Object.assign({NORM:false,MED:true,IND:true,SNM:true},o.trig)}catch(e){}
+const save=()=>{try{localStorage.setItem('radeye3',JSON.stringify(cfg))}catch(e){}};
+const err=t=>{$('err').textContent=t};
 
-/* ---------- state ---------- */
-const S={est:0,have:false,haveDose:false,dest:0,dscale:null,cal:[],dint:0,dbase:0,peak:0,charge:null,hist:[],t0:Date.now(),
- sprev:null,diffs:[],calib:null,specT:0,specN:0};
-let cval=0,dval=null,level=0,muted=false,mutedLevel=0,tLast=performance.now(),ID={ids:[],msg:'Waiting for spectrum'},lockName=null,lost=0;
+/* ---------- measurement state ---------- */
+const S={est:0,have:false,haveDose:false,dest:0,dscale:null,cal:[],dint:0,dbase:0,peak:0,charge:null,hist:[],conn:false,
+ sprev:null,diffs:[],calib:null,specInfo:'no spectrum yet',specOk:false};
+let cval=0,dval=null,level=0,muted=false,mutedLevel=0,tLast=performance.now(),ID={ids:[],msg:'',tot:0},lockName=null,lost=0;
+let page=0,inMenu=false,mIdx=0,statusTxt='NOT CONNECTED';
 
 function push(r,T,d){
   if(!S.have){S.est=r;S.have=true;S.dest=d??0}
   else{
-    const sig=Math.sqrt(Math.max(S.est,.5)/T),z=Math.abs(r-S.est)/sig;
-    const tau=cfg.sm==='F'?.8:cfg.sm==='S'?8:Math.max(.3,6/(1+(z/2)**2));
-    const a=1-Math.exp(-T/tau);S.est+=(r-S.est)*a;
-    if(d!=null)S.dest=S.haveDose?S.dest+(d-S.dest)*a:d;
+    const sg=Math.sqrt(Math.max(S.est,.5)/T),z=Math.abs(r-S.est)/sg;
+    const tau=cfg.sm==='F'?.8:cfg.sm==='S'?8:Math.max(.3,6/(1+(z/2)**2)),a=1-Math.exp(-T/tau);
+    S.est+=(r-S.est)*a;if(d!=null)S.dest=S.haveDose?S.dest+(d-S.dest)*a:d;
   }
-  if(d!=null){
-    S.haveDose=true;S.dint+=d*T;
-    if(S.dscale==null&&r>=1.5&&d>0){S.cal.push((r/CPS_PER_USVH)/d);
-      if(S.cal.length>=15){const m=[...S.cal].sort((a,b)=>a-b)[S.cal.length>>1];S.dscale=10**Math.round(Math.log10(m))}}
-  }
+  if(d!=null){S.haveDose=true;S.dint+=d*T;
+    if(S.dscale==null&&r>=1.5&&d>0){S.cal.push((r/CPS_PER_USVH)/d);if(S.cal.length>=15){const m=[...S.cal].sort((a,b)=>a-b)[S.cal.length>>1];S.dscale=10**Math.round(Math.log10(m))}}}
   S.hist.push([Date.now(),r,S.est]);if(S.hist.length>600)S.hist.shift();
 }
 const doseRate=()=>S.dscale==null||!S.haveDose?null:S.dest*S.dscale;
 const dose=()=>S.dscale==null?null:(S.dint-S.dbase)*S.dscale/3600;
 
 /* ---------- formatting ---------- */
-function auto(v,dec){const P=['µ','m',''],K=[1,1e3,1e6];let i=0;for(;;){const x=v/K[i];let t=x.toFixed(dec(x));if(i<2&&parseFloat(t)>=1000){i++;continue}return[x.toFixed(dec(parseFloat(t))),P[i]]}}
-const dR=v=>v>=100?0:v>=10?1:2,dD=v=>v>=100?1:v>=10?2:3;
+function auto(v,dec){const P=['µ','m',''],K=[1,1e3,1e6];let i=0;for(;;){const x=v/K[i];const t=x.toFixed(dec(x));if(i<2&&parseFloat(t)>=1000){i++;continue}return[x.toFixed(dec(parseFloat(t))),P[i]]}}
+const dR=v=>v>=100?0:v>=10?1:2,dD=v=>v>=100?1:v>=10?2:3,R=()=>cfg.ds==='R';
+function rate(usv){if(usv==null)return['--.--','µ'+(R()?'R':'Sv')+'/h'];const[t,p]=auto(Math.max(usv,0)*(R()?100:1),dR);return[t,p+(R()?'R':'Sv')+'/h']}
+const doseT=d=>{if(d==null)return'-.--- µ'+(R()?'R':'Sv');const[t,p]=auto(Math.max(d,0)*(R()?100:1),dD);return t+' '+p+(R()?'R':'Sv')};
 const cpsT=c=>c<100?c.toFixed(1):c.toFixed(0);
-function fmtMain(u){
-  if(u<2){if(dval==null)return['--.--',u?'µR/h':'µSv/h'];const[t,p]=auto(Math.max(dval,0)*(u?100:1),dR);return[t,p+(u?'R/h':'Sv/h')]}
-  return u===3?[String(Math.round(cval*60)),'cpm']:[cpsT(cval),'cps'];
-}
-const fmtDose=d=>{if(d==null)return'-.--- µSv';const[t,p]=auto(Math.max(d,0),dD);return t+' '+p+'Sv'};
-function calcLevel(d){
-  if(d==null||!cfg.alarm)return 0;const[a,b,c]=cfg.thr;
-  if(d>=c||(level===3&&d>=.9*c))return 3;if(d>=b||(level===2&&d>=.9*b))return 2;if(d>=a||(level>=1&&d>=.9*a))return 1;return 0;
-}
+function count(){return cfg.cu==='CPM'?[String(Math.round(cval*60)),'cpm']:[cpsT(cval),'cps']}
+const primary=()=>cfg.main==='DOSE'?rate(dval):count();
+const secondary=()=>cfg.main==='DOSE'?cpsT(cval)+' cps':rate(dval).join(' ');
+function calcLevel(d){if(d==null||!cfg.alarm)return 0;const[a,b,c]=cfg.thr;
+  if(d>=c||(level===3&&d>=.9*c))return 3;if(d>=b||(level===2&&d>=.9*b))return 2;if(d>=a||(level>=1&&d>=.9*a))return 1;return 0}
 
 /* ---------- audio ---------- */
 let ac,chirp,mg,alO,alG;
 function audioInit(){
   if(ac){ac.resume&&ac.resume();return}
-  try{
-    ac=new(window.AudioContext||window.webkitAudioContext)();ac.resume&&ac.resume();
+  try{ac=new(window.AudioContext||window.webkitAudioContext)();ac.resume&&ac.resume();
     const sr=ac.sampleRate,n=Math.floor(sr*.0065);chirp=ac.createBuffer(1,n,sr);const w=chirp.getChannelData(0);
     for(let i=0;i<n;i++){const t=i/sr;w[i]=Math.sin(2*Math.PI*2600*Math.exp(-t/.0022)*t)*Math.pow(Math.sin(Math.PI*t/.0065),1.2)*.85}
-    mg=ac.createGain();mg.connect(ac.destination);
-    alO=ac.createOscillator();alG=ac.createGain();alG.gain.value=0;alO.connect(alG);alG.connect(mg);alO.start();
-    setInterval(audioTick,25);
-  }catch(e){dbg('Audio: '+e)}
+    mg=ac.createGain();mg.connect(ac.destination);alO=ac.createOscillator();alG=ac.createGain();alG.gain.value=0;alO.connect(alG);alG.connect(mg);alO.start();setInterval(audioTick,25)
+  }catch(e){err('Audio: '+e)}
 }
 function poisson(l){const L=Math.exp(-l);let k=0,p=1;do{k++;p*=Math.random()}while(p>L);return k-1}
 function audioTick(){
-  if(!ac)return;mg.gain.value=cfg.sound?cfg.vol**2:0;
-  if(cfg.sound&&cval>0){
-    const n=poisson(Math.min(cval,100)*.025),pf=.8+.55*Math.min(3.2,Math.log10(1+cval));
-    for(let i=0;i<n;i++){const s=ac.createBufferSource();s.buffer=chirp;s.playbackRate.value=pf;s.connect(mg);s.start(ac.currentTime+Math.random()*.025)}
-  }
+  if(!ac)return;mg.gain.value=cfg.vol**2;
+  if(cfg.sound&&cval>0){const n=poisson(Math.min(cval,100)*.025),pf=.8+.55*Math.min(3.2,Math.log10(1+cval));
+    for(let i=0;i<n;i++){const s=ac.createBufferSource();s.buffer=chirp;s.playbackRate.value=pf;s.connect(mg);s.start(ac.currentTime+Math.random()*.025)}}
   const lv=(level&&!muted)?level:0,t=ac.currentTime;let on=false,f=2400;
-  if(lv===1){const tp=t%1.1;on=tp<.08||(tp>.16&&tp<.24)}
-  else if(lv===2){on=true;f=Math.floor(t*12)%2?3100:2200}
-  else if(lv===3){on=(t%.4)<.3;f=Math.floor(t*16)%2?3500:1600}
+  if(lv===1){const tp=t%1.1;on=tp<.08||(tp>.16&&tp<.24)}else if(lv===2){on=true;f=Math.floor(t*12)%2?3100:2200}else if(lv===3){on=(t%.4)<.3;f=Math.floor(t*16)%2?3500:1600}
   alO.frequency.value=f;alG.gain.value=on?.45:0;
 }
 
 /* ---------- nuclide identification ---------- */
 const LIB=[['K-40','NORM',[[1460.8,10.7]]],['Ra-226','NORM',[[186.2,3.6],[351.9,35.6],[609.3,45.5],[1120.3,14.9],[1764.5,15.3]]],
 ['Th-232','NORM',[[238.6,43.6],[338.3,11.3],[583.2,30.5],[911.2,25.8],[2614.5,35.8]]],['U-235','SNM',[[143.8,10.9],[185.7,57.2],[205.3,5]]],
-['Am-241','IND',[[59.5,35.9]]],['Cs-137','IND',[[661.7,85.1]]],['Cs-134','IND',[[604.7,97.6],[795.9,85.5],[563.2,8.4]]],
-['Co-60','IND',[[1173.2,99.9],[1332.5,100]]],['Co-57','MED',[[122.1,85.6],[136.5,10.7]]],['Na-22','IND',[[511,180.7],[1274.5,99.9]]],
-['Ba-133','IND',[[81,34.1],[302.9,18.3],[356,62.1]]],['Eu-152','IND',[[121.8,28.4],[344.3,26.6],[1408,21]]],['Mn-54','IND',[[834.8,100]]],
-['Zn-65','IND',[[1115.5,50]]],['Ir-192','IND',[[296,28.7],[308.5,29.7],[316.5,82.7],[468.1,47.8]]],['I-131','MED',[[364.5,81.5],[284.3,6.1],[637,7.2]]],
-['Tc-99m','MED',[[140.5,89]]],['I-123','MED',[[159,83]]],['Lu-177','MED',[[208.4,10.4],[112.9,6.2]]],['F-18','MED',[[511,193.5]]]];
+['Am-241','IND',[[59.5,35.9]]],['Cs-137','IND',[[661.7,85.1]]],['Cs-134','IND',[[604.7,97.6],[795.9,85.5],[563.2,8.4]]],['Co-60','IND',[[1173.2,99.9],[1332.5,100]]],
+['Co-57','MED',[[122.1,85.6],[136.5,10.7]]],['Na-22','IND',[[511,180.7],[1274.5,99.9]]],['Ba-133','IND',[[81,34.1],[302.9,18.3],[356,62.1]]],
+['Eu-152','IND',[[121.8,28.4],[344.3,26.6],[1408,21]]],['Mn-54','IND',[[834.8,100]]],['Zn-65','IND',[[1115.5,50]]],['Ir-192','IND',[[296,28.7],[308.5,29.7],[316.5,82.7],[468.1,47.8]]],
+['I-131','MED',[[364.5,81.5],[284.3,6.1],[637,7.2]]],['Tc-99m','MED',[[140.5,89]]],['I-123','MED',[[159,83]]],['Lu-177','MED',[[208.4,10.4],[112.9,6.2]]],['F-18','MED',[[511,193.5]]]];
 const eff=e=>(1-Math.exp(-e/30))/(1+(e/200)**1.3),sig=e=>Math.max(3,.917*Math.sqrt(e));
-function specWin(sec){
-  if(!S.diffs.length)return null;const cut=Date.now()-sec*1000,tot=new Float64Array(S.diffs[0][1].length);
-  for(const[t,d]of S.diffs)if(t>=cut)for(let i=0;i<d.length;i++)tot[i]+=d[i];return tot;
-}
-function energyOf(i){const c=S.calib;return c[0]+c[1]*i+c[2]*i*i}
+const eOf=i=>S.calib[0]+S.calib[1]*i+S.calib[2]*i*i;
 function chanOf(e){const c=S.calib;if(Math.abs(c[2])<1e-9)return(e-c[0])/c[1];return(-c[1]+Math.sqrt(c[1]*c[1]-4*c[2]*(c[0]-e)))/(2*c[2])}
+function specWin(sec){if(!S.diffs.length)return null;const cut=sec?Date.now()-sec*1000:0,tot=new Float64Array(1024);for(const[t,d]of S.diffs)if(t>=cut)for(let i=0;i<1024;i++)tot[i]+=d[i];return tot}
 function lineZ(y,E){
-  const s=sig(E),de=S.calib[1]+2*S.calib[2]*chanOf(E),hw=Math.max(1.2*s,1.6*de),c=chanOf(E),h=hw/de;
-  let w=0,nw=0,b=0,nb=0;
-  for(let i=Math.max(0,Math.floor(c-3.2*h));i<=Math.min(y.length-1,Math.ceil(c+3.2*h));i++){
-    const d=Math.abs(i-c);if(d<=h){w+=y[i];nw++}else if(d>1.7*h){b+=y[i];nb++}
-  }
-  if(nw<2||nb<nw)return 0;const k=nw/nb,net=w-k*b,err=Math.sqrt(Math.max(w,1)+k*k*Math.max(b,1)+(.05*k*b)**2);
-  return net/err;
+  const s=sig(E),c=chanOf(E),de=S.calib[1]+2*S.calib[2]*c,hw=Math.max(1.2*s,1.6*de),h=hw/de;let w=0,nw=0,b=0,nb=0;
+  for(let i=Math.max(0,Math.floor(c-3.2*h));i<=Math.min(1023,Math.ceil(c+3.2*h));i++){const d=Math.abs(i-c);if(d<=h){w+=y[i];nw++}else if(d>1.7*h){b+=y[i];nb++}}
+  if(nw<2||nb<nw)return 0;const k=nw/nb;return(w-k*b)/Math.sqrt(Math.max(w,1)+k*k*Math.max(b,1)+(.05*k*b)**2);
 }
 function analyze(){
-  const y=specWin(300);if(!y||!S.calib)return;let tot=0;for(let i=0;i<y.length;i++)tot+=y[i];
-  if(tot<400){ID={ids:[],msg:`Collecting spectrum ${Math.round(tot)}/400`,tot};return}
+  const y=specWin(WINS[cfg.win]||0);if(!y||!S.calib)return;let tot=0;for(let i=0;i<1024;i++)tot+=y[i];
+  if(tot<400){ID={ids:[],msg:'ACQUIRING '+Math.round(tot)+'/400',tot};return}
   const found=[];
   for(const[name,cat,lines]of LIB){
-    const L=lines.map(([e,i])=>({e,w:i*eff(e),z:(e>E(0)&&e<E(y.length-1))?lineZ(y,e):0}));
-    const wmax=Math.max(...L.map(l=>l.w)),wsum=L.reduce((a,l)=>a+l.w,0),main=L.find(l=>l.w===wmax);
-    const det=L.filter(l=>l.z>=2.5),frac=det.reduce((a,l)=>a+l.w,0)/wsum;
-    const single=L.filter(l=>l.w>=.2*wmax).length===1,need=single?6:5;
-    if(main.z<need)continue;
+    const L=lines.map(([e,i])=>({e,w:i*eff(e),z:(e>eOf(0)&&e<eOf(1023))?lineZ(y,e):0}));
+    const wmax=Math.max(...L.map(l=>l.w)),wsum=L.reduce((a,l)=>a+l.w,0),main=L.find(l=>l.w===wmax),det=L.filter(l=>l.z>=2.5),frac=det.reduce((a,l)=>a+l.w,0)/wsum;
+    const single=L.filter(l=>l.w>=.2*wmax).length===1;if(main.z<(single?6:5))continue;
     if(!single&&(frac<.6||L.some(l=>l.w>=.4*wmax&&l.z<1)))continue;
-    found.push({name,cat,z:Math.min(...det.filter(l=>l.w>=.2*wmax).map(l=>l.z)),zm:main.z,e:L.filter(l=>l.z>=2.5).map(l=>l.e).slice(0,3),multi:!single,det:det.length,n:L.length});
+    found.push({name,cat,z:Math.min(...det.filter(l=>l.w>=.2*wmax).map(l=>l.z)),zm:main.z,e:det.map(l=>l.e).slice(0,3),multi:!single,det:det.length,n:L.length});
   }
-  const multi=found.filter(f=>f.multi);
-  const ids=found.filter(f=>f.multi||!multi.some(m=>m.name!==f.name&&LIB.find(x=>x[0]===m.name)[2].some(l=>Math.abs(l[0]-LIB.find(x=>x[0]===f.name)[2][0][0])<4))).sort((a,b)=>(b.zm+(b.cat!=='NORM'?8:0))-(a.zm+(a.cat!=='NORM'?8:0)));
+  const lib=n=>LIB.find(x=>x[0]===n)[2],multi=found.filter(f=>f.multi);
+  const sc=a=>a.zm+(a.cat!=='NORM'?8:0);
+  const ids=found.filter(f=>f.multi||!multi.some(m=>m.name!==f.name&&lib(m.name).some(l=>Math.abs(l[0]-lib(f.name)[0][0])<4))).sort((a,b)=>sc(b)-sc(a));
   const names=ids.map(i=>i.name);
   if(lockName&&names.includes(lockName)){lost=0;ids.sort((a,b)=>(b.name===lockName)-(a.name===lockName))}
-  else if(lockName){if(++lost>=3){lockName=names[0]||null;lost=0}else{const old=ID.ids.find(i=>i.name===lockName);if(old)ids.unshift(old)}}
+  else if(lockName){if(++lost>=3){lockName=names[0]||null;lost=0}else{const o=ID.ids.find(i=>i.name===lockName);if(o)ids.unshift(o)}}
   else lockName=names[0]||null;
-  ID={ids:ids.filter(Boolean),msg:ids.length?'':'BACKGROUND',tot};
+  ID={ids,msg:ids.length?'':'BACKGROUND',tot};
 }
-function E(i){return energyOf(i)}
 
-/* ---------- drawing ---------- */
-const P=['p0','p1','p2','p3'];let page=0;
-function setPage(p){page=p;P.forEach((id,i)=>$(id).classList.toggle('on',i===p));$$('#nav button').forEach((b,i)=>b.classList.toggle('on',i===p))}
-function fit(c){const r=c.getBoundingClientRect();if(!r.width)return null;const dpr=Math.min(2,devicePixelRatio||1);if(c.width!==Math.round(r.width*dpr)){c.width=Math.round(r.width*dpr);c.height=Math.round(r.height*dpr)}const g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,r.width,r.height);return{g,W:r.width,H:r.height}}
-function trend(id,h){
-  const c=$(id);c.style.height=h+'px';const f=fit(c);if(!f)return;const{g,W,H}=f,d=S.hist;if(d.length<2)return;
-  const mx=Math.max(5,...d.map(x=>Math.max(x[1],x[2])))*1.15,n=id==='g0'?120:600,a=d.slice(-n);
-  g.strokeStyle='#2c323b';g.lineWidth=1;for(let i=1;i<4;i++){g.beginPath();g.moveTo(0,H*i/4);g.lineTo(W,H*i/4);g.stroke()}
-  const ln=(k,col,w)=>{g.beginPath();a.forEach((p,j)=>{const x=j/(n-1)*W+(W-W*a.length/n),y=H-p[k]/mx*H;j?g.lineTo(x,y):g.moveTo(x,y)});g.strokeStyle=col;g.lineWidth=w;g.stroke()};
-  ln(1,'rgba(150,170,190,.35)',1);ln(2,'#4aa3ff',2.5);g.fillStyle='#8a94a3';g.font='11px ui-monospace,monospace';g.fillText(mx.toFixed(0)+' cps',6,14);
+/* ---------- LCD drawing ---------- */
+const FONT='"Helvetica Neue",Arial,sans-serif',W=430,H=260;
+let g,ink='#16210f',bgc='#a7b99c';
+const tx=(t,x,y,s,al='left',col=ink,w='bold')=>{g.font=`${w} ${s}px ${FONT}`;g.textAlign=al;g.textBaseline='alphabetic';g.fillStyle=col;g.fillText(t,x,y)};
+function box(x,y,w,h,t,s,inv){if(inv){g.fillStyle=ink;g.fillRect(x,y,w,h)}else{g.strokeStyle=ink;g.lineWidth=3;g.strokeRect(x+1.5,y+1.5,w-3,h-3)}tx(t,x+w/2,y+h/2+s*.35,s,'center',inv?bgc:ink)}
+const lp=c=>Math.max(0,Math.min(1,Math.log10(Math.max(c,1))/5));
+function header(now){
+  const ch=S.charge==null?100:S.charge;g.strokeStyle=ink;g.lineWidth=2;g.strokeRect(10,10,26,12);g.fillStyle=ink;g.fillRect(36,13,3,6);g.fillRect(12,12,Math.max(1,22*ch/100),8);
+  if(S.conn&&Math.floor(now/500)%2===0)tx('♥',46,23,17);
+  tx(inMenu?'MENU':(page+1)+'/'+PAGES.length,W/2,22,13,'center');
+  tx('G',W-14,24,18,'right');
 }
-function specPlot(){
-  const c=$('sp');c.style.height='260px';const f=fit(c);if(!f)return;const{g,W,H}=f,y=specWin(300);
-  if(!y||!S.calib){g.fillStyle='#8a94a3';g.font='14px system-ui';g.fillText('Waiting for spectrum …',14,30);return}
-  const EM=3000,sm=Array.from(y,(v,i)=>(y[i-1]??v)*.25+v*.5+(y[i+1]??v)*.25);let mx=1;sm.forEach(v=>mx=Math.max(mx,v));const L=Math.log10(1+mx),X=e=>e/EM*W;
-  g.strokeStyle='#2c323b';g.fillStyle='#8a94a3';g.font='10px ui-monospace,monospace';
-  for(let e=0;e<=3000;e+=500){g.beginPath();g.moveTo(X(e),0);g.lineTo(X(e),H-16);g.stroke();g.fillText(e,X(e)+2,H-4)}
-  g.beginPath();g.moveTo(0,H-16);sm.forEach((v,i)=>{g.lineTo(X(energyOf(i)),H-16-Math.log10(1+v)/L*(H-30))});g.lineTo(W,H-16);g.fillStyle='rgba(74,163,255,.25)';g.fill();
-  g.beginPath();sm.forEach((v,i)=>{const x=X(energyOf(i)),yy=H-16-Math.log10(1+v)/L*(H-30);i?g.lineTo(x,yy):g.moveTo(x,yy)});g.strokeStyle='#4aa3ff';g.lineWidth=1.5;g.stroke();
-  g.fillStyle='#ffb84a';g.font='bold 10px ui-monospace,monospace';
-  (ID.ids[0]?ID.ids:[]).slice(0,3).forEach(it=>it.e.forEach(e=>{g.fillRect(X(e)-.5,0,1,H-16);g.fillText(it.name,Math.min(W-40,X(e)+3),12)}))
+function bar(now){
+  const x0=62,x1=W-14,y0=198,y1=214;tx('CPS',10,194,13);g.strokeStyle=ink;g.lineWidth=1.5;
+  [[10,.2],[100,.4],['1k',.6],['10k',.8],['100k',1]].forEach(([l,p])=>{const x=x0+p*(x1-x0);g.beginPath();g.moveTo(x,y0-6);g.lineTo(x,y0);g.stroke();tx(String(l),x,y0-9,11,'center')});
+  g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y0);g.stroke();
+  g.strokeRect(x0,y0+3,x1-x0,y1-y0-3);g.fillStyle=ink;g.fillRect(x0+2,y0+5,Math.max(0,lp(cval)*(x1-x0-4)),y1-y0-7);
+  cfg.thr.forEach(t=>{const x=x0+lp(t*CPS_PER_USVH)*(x1-x0);g.beginPath();g.moveTo(x-5,y0-1);g.lineTo(x+5,y0-1);g.lineTo(x,y0+5);g.closePath();g.fill()});
 }
-let infT=0;
-function draw(now){
+function mainPage(now){
+  const top=ID.ids[0],trig=top&&cfg.trig[top.cat],fl=Math.floor(now/250)%2===0;
+  if(level||trig){
+    let ban='INVESTIGATE',inv=false;
+    if(level===3){ban='EVACUATE / RETURN!';inv=fl}else if(level===2){ban='HIGH ALARM';inv=fl}else if(level===1){ban='WARNING';inv=Math.floor(now/650)%2===0}
+    box(14,38,W-28,50,ban,level===3?24:28,inv);
+    if(top&&(trig||level)){tx(top.name,20,126,34);tx(top.cat,238,126,30);tx(String(Math.max(1,Math.min(10,Math.round(top.z/1.5)))),W-20,126,34,'right')}
+    else tx('DANGEROUS RADIATION',W/2,124,22,'center');
+    const[v,u]=primary();tx(v+' '+u,20,166,26);tx(secondary(),W-20,166,16,'right');
+  }else if(ID.tot>=400&&!(top&&cfg.trig[top.cat])){
+    tx('N: '+cpsT(cval)+' cps',16,64,30);box(14,84,W-100,56,'NATURAL',34,true);tx('G',W-26,126,40,'right');
+    const[v,u]=primary();tx(v+' '+u,16,168,20)
+  }else{
+    const[v,u]=primary();tx(v,W-135,128,92,'right');tx(u,W-125,128,30);
+    tx(S.conn?(S.have?secondary():statusTxt):statusTxt,14,168,15);
+  }
+  bar(now);tx('Σ '+doseT(dose()),12,244,14);tx(S.peak?'▲ '+rate(S.peak).join(' '):'',W-12,244,14,'right');
+}
+function specPage(){
+  const x0=20,x1=W-14,y0=46,y1=196;tx('GAMMA SPECTRUM',12,44,14);g.strokeStyle=ink;g.lineWidth=1.5;g.strokeRect(x0,y0+6,x1-x0,y1-y0-6);
+  const y=specWin(WINS[cfg.win]||0);
+  if(!y||!S.calib){tx(S.specOk?'ACQUIRING …':'NO SPECTRUM',W/2,124,18,'center');tx(S.specInfo.slice(0,44),W/2,150,11,'center','#16210f','normal');return}
+  const X=e=>x0+e/3000*(x1-x0),sm=Array.from(y,(v,i)=>(y[i-1]??v)*.25+v*.5+(y[i+1]??v)*.25);let mx=1;sm.forEach(v=>mx=Math.max(mx,v));const L=Math.log10(1+mx),Y=v=>y1-2-Math.log10(1+v)/L*(y1-y0-14);
+  g.beginPath();sm.forEach((v,i)=>{const x=X(eOf(i)),yy=Y(v);i?g.lineTo(x,yy):g.moveTo(x,yy)});g.lineWidth=1.6;g.stroke();
+  (ID.ids[0]?ID.ids[0].e:[]).forEach(e=>{g.fillRect(X(e)-.5,y0+8,1,y1-y0-10)});
+  [0,.5,1,1.5,2,2.5,3].forEach(m=>tx(String(m),X(m*1000),212,11,'center'));tx('MeV',W-14,228,12,'right');
+  tx(ID.ids[0]?ID.ids[0].name+' '+ID.ids[0].cat:ID.msg||'',12,228,15);tx(Math.round(ID.tot)+' cts',W/2+30,244,12,'center','#16210f','normal');
+}
+function graphPage(){
+  tx('COUNT RATE',12,44,14);tx(cpsT(cval)+' cps',W-12,44,14,'right');const a=S.hist.slice(-60);g.strokeStyle=ink;g.lineWidth=1.5;g.strokeRect(14,54,W-28,170);
+  if(a.length<2)return;const mx=Math.max(5,...a.map(p=>Math.max(p[1],p[2])))*1.15;
+  g.lineWidth=1;g.globalAlpha=.4;g.beginPath();a.forEach((p,i)=>{const x=16+i/59*(W-32),y=222-p[1]/mx*166;i?g.lineTo(x,y):g.moveTo(x,y)});g.stroke();g.globalAlpha=1;
+  g.lineWidth=2.5;g.beginPath();a.forEach((p,i)=>{const x=16+i/59*(W-32),y=222-p[2]/mx*166;i?g.lineTo(x,y):g.moveTo(x,y)});g.stroke();
+  tx('max '+mx.toFixed(0)+' cps',20,70,11,'left',ink,'normal');tx('last 60 s',W-14,244,12,'right',ink,'normal');
+}
+function infoPage(){
+  tx('DOSE / ID',12,44,14);const row=(l,v,y)=>{tx(l,14,y,15,'left',ink,'normal');tx(v,W-14,y,15,'right')};
+  row('Dose',doseT(dose()),72);row('Peak',S.peak?rate(S.peak).join(' '):'--',94);row('Rate',count().join(' ')+' / '+rate(dval).join(' '),116);
+  const ids=ID.ids.slice(0,3);if(ids.length)ids.forEach((i,k)=>{tx(i.name+' '+i.cat,14,146+k*22,17);tx(i.e.map(e=>e.toFixed(0)).join(' ')+' keV',W-14,146+k*22,13,'right',ink,'normal')});
+  else tx(ID.msg||'NO ID YET',14,146,17);
+  tx(S.specInfo.slice(0,52),14,236,10,'left',ink,'normal');
+}
+function menuItems(){return[
+ ['Main Display',cfg.main==='DOSE'?'Dose rate':'Count rate',()=>cfg.main=cfg.main==='DOSE'?'COUNT':'DOSE'],
+ ['Dose Unit',R()?'R/h':'Sv/h',()=>cfg.ds=R()?'SV':'R'],
+ ['Count Unit',cfg.cu.toLowerCase(),()=>cfg.cu=cfg.cu==='CPS'?'CPM':'CPS'],
+ ['Warn Threshold [1]',rate(cfg.thr[0]).join(' '),()=>entry(0)],['Alarm Threshold [2]',rate(cfg.thr[1]).join(' '),()=>entry(1)],['Evac Threshold [3]',rate(cfg.thr[2]).join(' '),()=>entry(2)],
+ ['Response Mode',RN[cfg.sm],()=>cfg.sm=RESP[(RESP.indexOf(cfg.sm)+1)%3]],
+ ['Audio Clicks',cfg.sound?'ON':'OFF',()=>{audioInit();cfg.sound=!cfg.sound}],['Alarm Sound',cfg.alarm?'ON':'OFF',()=>cfg.alarm=!cfg.alarm],
+ ...CATS.map(c=>['Trigger '+c,cfg.trig[c]?'ON':'OFF',()=>cfg.trig[c]=!cfg.trig[c]]),
+ ['ID Window',WINS[cfg.win]?WINS[cfg.win]/60+' min':'All',()=>{cfg.win=(cfg.win+1)%4;analyze()}],
+ ['Reset Dose','[EXEC]',()=>{S.dbase=S.dint}],['Reset Peak','[EXEC]',()=>{S.peak=0}],['Reset Spectrum','[EXEC]',()=>{S.diffs=[];ID={ids:[],msg:'',tot:0};lockName=null}],
+ ['Disconnect','[EXEC]',()=>disconnect()]]}
+function menuPage(){
+  tx('DEVICE SETUP MENU',12,44,14);const it=menuItems(),vis=6,st=Math.max(0,Math.min(mIdx-3,it.length-vis));
+  for(let i=st;i<Math.min(it.length,st+vis);i++){const y=62+(i-st)*29,sel=i===mIdx;if(sel){g.fillStyle=ink;g.fillRect(8,y-2,W-16,27)}
+    tx(it[i][0],16,y+18,16,'left',sel?bgc:ink);tx(it[i][1],W-16,y+18,16,'right',sel?bgc:ink)}
+  tx(mIdx+1+'/'+it.length,W-12,248,12,'right',ink,'normal');
+}
+function lcd(now){
+  const c=$('lcd'),r=c.getBoundingClientRect(),dpr=Math.min(2,devicePixelRatio||1);
+  if(c.width!==Math.round(r.width*dpr)){c.width=Math.round(r.width*dpr);c.height=Math.round(r.width*dpr*H/W)}
+  g=c.getContext('2d');g.setTransform(c.width/W,0,0,c.width/W,0,0);
+  const top=ID.ids[0],trig=top&&cfg.trig[top.cat],fl=Math.floor(now/200)%2===0,blue=!level&&(trig||(ID.tot>=400&&!inMenu&&page===0));
+  if(level===3)bgc=fl?'#ff4a3d':'#d9534f';else if(level===2)bgc=fl?'#d9534f':'#a7b99c';else if(level===1)bgc='#e2be52';else if(blue)bgc='#6aa6e4';else bgc='#a7b99c';
+  ink=blue&&!level?'#06111f':'#16210f';
+  g.fillStyle=bgc;g.fillRect(0,0,W,H);
+  g.fillStyle='rgba(0,0,0,.05)';for(let y=0;y<H;y+=3)g.fillRect(0,y,W,1);
+  header(now);
+  if(!S.conn){tx('RADEYE SPRD',W/2,100,30,'center');tx(statusTxt,W/2,140,16,'center');tx('Tap CONNECT below',W/2,170,14,'center',ink,'normal');return}
+  if(inMenu)menuPage();else[mainPage,specPage,graphPage,infoPage][page](now);
+}
+
+/* ---------- frame loop ---------- */
+function frame(now){
   const dt=Math.min(.25,(now-tLast)/1000);tLast=now;const k=1-Math.exp(-dt/.1);
   cval+=(S.est-cval)*k;const d=doseRate();if(d!=null){dval=dval==null?d:dval+(d-dval)*k;S.peak=Math.max(S.peak,dval)}
-  const nl=calcLevel(dval);if(nl===0||nl>mutedLevel)muted=false;if(nl>level)setPage(0);level=nl;
-  const top=ID.ids[0],trig=top&&cfg.trig[top.cat],fast=Math.floor(now/200)%2===0;
-  let bg=COL.n,led=(S.have&&Math.floor(now/Math.max(80,1000/Math.min(12,Math.max(1,cval/3))))%2)?'#2ecc71':'#1c2b22';
-  if(level===3){bg=fast?COL.e:COL.a;led=fast?'#f00':'#500'}else if(level===2){bg=fast?COL.a:COL.n;led=fast?'#f22':'#411'}
-  else if(level===1){bg=COL.w;led=fast?'#fa0':'#430'}else if(trig){bg=COL.i;led=Math.floor(now/600)%2?'#fa0':'#2c3e4c'}
-  $('lcd').style.background=bg;$('led').style.background=led;
-  const u=cfg.unit,[t,un]=fmtMain(u);$('val').textContent=t;$('unit').textContent=un;
-  $('mode').textContent=u<2?'DOSE RATE':'COUNT RATE';
-  $('lvl').textContent=level?['','WARNING','HIGH ALARM','EVACUATE'][level]+(muted?' · MUTED':''):(trig?'INVESTIGATE':'NORMAL');
-  $('s1').textContent=u<2?cpsT(cval)+' cps':fmtMain(0).join(' ');$('s2').textContent='Σ '+fmtDose(dose());
-  $('s3').textContent=S.peak?'▲ '+auto(S.peak,dR).join('')+'Sv/h':'';
-  if(top){$('idn').innerHTML=top.name+`<span class="tag ${top.cat}">${top.cat}</span>`;$('idm').textContent=`${top.det}/${top.n} lines · confidence ${top.z>=10?'high':'medium'}${ID.ids.length>1?' · also '+ID.ids.slice(1,3).map(i=>i.name).join(', '):''}`}
-  else{$('idn').textContent=ID.msg||(S.have?'Waiting for spectrum':'No data');$('idm').textContent=S.dscale==null&&S.have?'Detecting dose unit …':''}
-  if(page===0)trend('g0',150);else if(page===2)trend('g2',Math.max(260,innerHeight-230));else if(page===1)specPlot();
-  if(now-infT>500){infT=now;info()}
-  requestAnimationFrame(draw);
-}
-function info(){
-  if(page===1){$('idl').innerHTML=ID.ids.length?ID.ids.map(i=>`<div class="idr"><b>${i.name}</b><span class="tag ${i.cat}">${i.cat}</span><div style="color:var(--dim);font-size:13px;margin-top:3px">${i.e.map(e=>e.toFixed(0)+' keV').join(' · ')} · z=${i.z.toFixed(1)}</div></div>`).join(''):`<div class="idr" style="color:var(--dim)">${ID.msg||'No spectrum yet'}</div>`}
-  if(page===3){const up=(Date.now()-S.t0)/1000,kv=(a,b)=>`<div class="kv"><span>${a}</span><span>${b}</span></div>`;
-   $('inf').innerHTML=kv('Dose rate raw unit',S.dscale==null?'detecting …':'×'+S.dscale)+kv('Accumulated dose',fmtDose(dose()))+kv('Peak',S.peak?auto(S.peak,dR).join('')+'Sv/h':'–')+kv('Count rate',cpsT(cval)+' cps / '+Math.round(cval*60)+' cpm')+kv('Spectrum counts (5 min)',ID.tot!=null?Math.round(ID.tot):'–')+kv('Calibration',S.calib?S.calib.map(v=>v.toPrecision(4)).join(' / '):'–')+kv('Session',Math.floor(up/3600)+'h '+Math.floor(up/60)%60+'m '+Math.floor(up%60)+'s')}
+  const nl=calcLevel(dval);if(nl===0||nl>mutedLevel)muted=false;if(nl>level&&!inMenu)page=0;level=nl;
+  const top=ID.ids[0],trig=top&&cfg.trig[top.cat],fl=Math.floor(now/200)%2===0,L=$('lens');
+  let col='#2a2d28',glow='none';
+  if(level>=2&&fl||level===3){col='#ff3b2b';glow='0 0 14px #f33'}else if(level===1||trig){col=Math.floor(now/600)%2?'#ffa500':'#4a3300';glow=Math.floor(now/600)%2?'0 0 12px #fa0':'none'}
+  else if(S.have&&Math.floor(now/Math.max(90,1000/Math.min(12,Math.max(1,cval/3))))%2){col='#4a5a3a'}
+  L.style.background=col;L.style.boxShadow=(glow==='none'?'':glow+',')+'inset 0 0 6px #000,0 0 0 3px #14161a';
+  lcd(now);requestAnimationFrame(frame);
 }
 
 /* ---------- Radiacode BLE ---------- */
-let wch,nch,seq=0,pend=null,rbuf=null,rsize=0,gdev=null,run=false;
+let wch,nch,seq=0,pend=null,rbuf=null,rsize=0,lastNote=0,gdev=null,run=false;
 function onNote(e){
-  const dv=e.target.value,v=new Uint8Array(dv.buffer.slice(dv.byteOffset,dv.byteOffset+dv.byteLength));
+  lastNote=performance.now();const dv=e.target.value,v=new Uint8Array(dv.buffer.slice(dv.byteOffset,dv.byteOffset+dv.byteLength));
   if(!rbuf){rsize=new DataView(v.buffer).getInt32(0,true);rbuf=v.slice(4)}else{const n=new Uint8Array(rbuf.length+v.length);n.set(rbuf);n.set(v,rbuf.length);rbuf=n}
   if(rbuf.length>=rsize&&pend){const r=rbuf.slice(0,rsize);rbuf=null;const p=pend;pend=null;p(r)}
 }
 async function exec(cmd,args=[]){
   const hdr=[cmd&255,cmd>>8,0,0x80+seq];seq=(seq+1)%32;const body=[...hdr,...args],req=new Uint8Array(4+body.length);
-  new DataView(req.buffer).setInt32(0,body.length,true);req.set(body,4);rbuf=null;
-  const resp=new Promise((res,rej)=>{pend=res;setTimeout(()=>{if(pend===res){pend=null;rej(new Error('Timeout'))}},4000)});
-  for(let i=0;i<req.length;i+=18){const ch=req.slice(i,i+18);if(wch.writeValueWithoutResponse)await wch.writeValueWithoutResponse(ch);else await wch.writeValue(ch)}
-  const r=await resp;for(let i=0;i<4;i++)if(r[i]!==hdr[i])throw new Error('Header mismatch');
-  return new DataView(r.buffer,r.byteOffset+4,r.length-4);
+  new DataView(req.buffer).setInt32(0,body.length,true);req.set(body,4);rbuf=null;lastNote=performance.now();let wd;
+  const resp=new Promise((res,rej)=>{pend=res;wd=setInterval(()=>{if(performance.now()-lastNote>5000){clearInterval(wd);pend=null;rej(new Error('Timeout (got '+(rbuf?rbuf.length:0)+'/'+rsize+' B)'))}},500)});
+  try{for(let i=0;i<req.length;i+=18){const ch=req.slice(i,i+18);if(wch.writeValueWithoutResponse)await wch.writeValueWithoutResponse(ch);else await wch.writeValue(ch)}
+    const r=await resp;for(let i=0;i<4;i++)if(r[i]!==hdr[i])throw new Error('Header mismatch');return new DataView(r.buffer,r.byteOffset+4,r.length-4)}
+  finally{clearInterval(wd)}
 }
 const u32=v=>[v&255,(v>>8)&255,(v>>16)&255,(v>>>24)&255];
 function parseBuf(dv){
   const out=[];let p=0;const n=dv.byteLength;
-  while(n-p>=7){
-    const eid=dv.getUint8(p+1),gid=dv.getUint8(p+2),ts=dv.getInt32(p+3,!0)*10;p+=7;const k=eid*256+gid;
+  while(n-p>=7){const eid=dv.getUint8(p+1),gid=dv.getUint8(p+2),ts=dv.getInt32(p+3,!0)*10;p+=7;const k=eid*256+gid;
     if(k===0){if(n-p<15)break;out.push({cr:dv.getFloat32(p,!0),dr:dv.getFloat32(p+4,!0),ts});p+=15}
     else if(k===1)p+=8;else if(k===2)p+=16;
     else if(k===3){if(n-p<14)break;const c=dv.getUint16(p+10,!0);S.charge=c<=100?c:c/100;p+=14}
-    else if(k===6)p+=6;else if(k===7)p+=4;
-    else{dbg(`Unknown record eid=${eid} gid=${gid}`);break}
-  }
+    else if(k===6)p+=6;else if(k===7)p+=4;else{err('Unknown record eid='+eid+' gid='+gid);break}}
   return out;
 }
-function decV1(dv,p,end){const o=[];let last=0;while(p+2<=end){const u=dv.getUint16(p,!0);p+=2;const cnt=(u>>4)&4095,vl=u&15;
-  for(let i=0;i<cnt;i++){let v;if(vl===0)v=0;else if(vl===1)v=last+dv.getInt8(p++);else if(vl===2){v=last+dv.getInt16(p,!0);p+=2}else{v=last+dv.getInt32(p,!0);p+=4}last=v;o.push(v)}}return o}
+/* Spectrum: raw uint32 list, or compressed groups [u16 = count<<4 | width] – several width tables are tried and validated */
+const TABS=[[[0,'d'],[1,'d'],[2,'d'],[3,'d'],[4,'d']],[[0,'d'],[1,'d'],[2,'d'],[3,'d'],[4,'a']],[[0,'d'],[1,'d'],[2,'d'],[4,'d'],[4,'a']],[[0,'a'],[1,'d'],[2,'d'],[3,'d'],[4,'d']],[[0,'d'],[1,'d'],[2,'d'],[4,'d']]];
+function tryTab(dv,p,end,tab){
+  const o=[];let last=0;
+  while(p+2<=end){const u=dv.getUint16(p,!0);p+=2;const cnt=(u>>4)&4095,t=tab[u&15];if(!t)return null;const[n,m]=t;
+    for(let i=0;i<cnt;i++){if(p+n>end)return null;let v=0;
+      if(n===1)v=dv.getInt8(p);else if(n===2)v=dv.getInt16(p,!0);else if(n===3)v=dv.getUint8(p)|(dv.getUint8(p+1)<<8)|(dv.getInt8(p+2)<<16);else if(n===4)v=m==='a'?dv.getUint32(p,!0):dv.getInt32(p,!0);
+      p+=n;if(m==='a')last=v;else last+=v;if(last<0||o.length>=1024)return null;o.push(last)}}
+  return p===end&&o.length===1024?o:null;
+}
+function decSpec(dv,p,end){
+  if(end-p===4096){const c=[];for(let i=p;i<end;i+=4)c.push(dv.getUint32(i,!0));return{c,f:'raw'}}
+  for(let t=0;t<TABS.length;t++){const c=tryTab(dv,p,end,TABS[t]);if(c)return{c,f:'v1.'+t}}return null;
+}
 async function readSpectrum(){
-  const dv=await exec(0x0826,u32(0x200)),rc=dv.getUint32(0,!0),fl=dv.getUint32(4,!0);if(rc!==1)throw new Error('spectrum rc='+rc);
-  const end=Math.min(8+fl,dv.byteLength),a=[dv.getFloat32(12,!0),dv.getFloat32(16,!0),dv.getFloat32(20,!0)];let c=[];
-  if(end-24===4096)for(let p=24;p<end;p+=4)c.push(dv.getUint32(p,!0));else c=decV1(dv,24,end);
-  if(c.length!==1024)throw new Error('Spectrum format unknown ('+c.length+' ch, '+(end-24)+' B)');
-  S.calib=a;const prev=S.sprev;
-  if(!prev)S.diffs.push([Date.now(),c.slice()]);
-  else{let d=c.map((v,i)=>v-prev[i]);if(Math.min(...d)<0)d=c.slice();S.diffs.push([Date.now(),d])}
-  S.sprev=c;if(S.diffs.length>80)S.diffs.shift();analyze();
+  const dv=await exec(0x0826,u32(0x200)),rc=dv.getUint32(0,!0),fl=dv.getUint32(4,!0);
+  if(rc!==1)throw new Error('rc='+rc);
+  const end=Math.min(8+fl,dv.byteLength),a=[dv.getFloat32(12,!0),dv.getFloat32(16,!0),dv.getFloat32(20,!0)];
+  const head=Array.from({length:Math.min(12,end-24)},(_,i)=>dv.getUint8(24+i).toString(16).padStart(2,'0')).join('');
+  const r=decSpec(dv,24,end);
+  if(!r){S.specInfo='FAIL len='+(end-24)+' hex='+head;throw new Error('Spectrum format not recognised, len='+(end-24)+' hex='+head)}
+  S.calib=a;S.specInfo='OK '+r.f+' '+(end-24)+'B';S.specOk=true;const c=r.c,prev=S.sprev;
+  if(!prev)S.diffs.push([Date.now(),c.slice()]);else{let d=c.map((v,i)=>v-prev[i]);if(Math.min(...d)<0)d=c.slice();S.diffs.push([Date.now(),d])}
+  S.sprev=c;if(S.diffs.length>400)S.diffs.shift();analyze();
 }
 async function connect(){
-  audioInit();$('cerr').textContent='';
-  if(!navigator.bluetooth){$('cerr').textContent='Web Bluetooth missing – open this page in Bluefy.';return}
+  audioInit();$('err').textContent='';
+  if(!navigator.bluetooth){err('Web Bluetooth missing – open this page in Bluefy.');return}
   try{
-    $('st').textContent='Searching …';
+    statusTxt='SEARCHING …';
     gdev=await navigator.bluetooth.requestDevice({filters:[{namePrefix:'RadiaCode'},{namePrefix:'Radiacode'},{services:[SVC]}],optionalServices:[SVC]});
-    gdev.addEventListener('gattserverdisconnected',()=>{run=false;$('st').textContent='Disconnected';$('conn').style.display='flex';$('bConn').textContent='Reconnect'});
-    $('st').textContent='Connecting …';
+    gdev.addEventListener('gattserverdisconnected',()=>{run=false;S.conn=false;statusTxt='DISCONNECTED';$('cbtn').textContent='Reconnect'});
+    statusTxt='CONNECTING …';
     const srv=await gdev.gatt.connect(),svc=await srv.getPrimaryService(SVC);
     wch=await svc.getCharacteristic(WCH);nch=await svc.getCharacteristic(NCH);
     await nch.startNotifications();nch.addEventListener('characteristicvaluechanged',onNote);
     await exec(0x0007,[1,0xff,0x12,0xff]);
-    try{const d=new Date();await exec(0x0A04,[d.getDate(),d.getMonth()+1,d.getFullYear()-2000,0,d.getSeconds(),d.getMinutes(),d.getHours(),0]);await exec(0x0825,[...u32(0x0504),...u32(0)])}catch(e){dbg('Set time: '+e.message)}
-    $('st').textContent='Connected · '+(gdev.name||'Radiacode');$('conn').style.display='none';
-    S.t0=Date.now();run=true;let first=true,lastTs=null,lastSpec=0,specErr=0;
+    try{const d=new Date();await exec(0x0A04,[d.getDate(),d.getMonth()+1,d.getFullYear()-2000,0,d.getSeconds(),d.getMinutes(),d.getHours(),0]);await exec(0x0825,[...u32(0x0504),...u32(0)])}catch(e){err('Set time: '+e.message)}
+    S.conn=true;statusTxt='WAITING FOR DATA';$('cbtn').textContent='Disconnect';run=true;
+    let first=true,lastTs=null,lastSpec=Date.now()-7000;
     try{navigator.wakeLock&&navigator.wakeLock.request('screen')}catch(e){}
     while(run){
       const t0=performance.now();
-      try{
-        const dv=await exec(0x0826,u32(0x100)),rc=dv.getUint32(0,!0),fl=dv.getUint32(4,!0);
-        if(rc===1){let recs=parseBuf(new DataView(dv.buffer,dv.byteOffset+8,Math.min(fl,dv.byteLength-8)));
-          if(first&&recs.length){recs=recs.slice(-1);first=false}
+      try{const dv=await exec(0x0826,u32(0x100)),rc=dv.getUint32(0,!0),fl=dv.getUint32(4,!0);
+        if(rc===1){let recs=parseBuf(new DataView(dv.buffer,dv.byteOffset+8,Math.min(fl,dv.byteLength-8)));if(first&&recs.length){recs=recs.slice(-1);first=false}
           for(const x of recs){let T=lastTs==null?1:(x.ts-lastTs)/1000;lastTs=x.ts;if(!(T>0))T=1;push(x.cr,Math.min(5,Math.max(.2,T)),x.dr)}}
-        if(S.charge!=null)$('bat').textContent=Math.round(S.charge)+'%';
-      }catch(e){dbg('Read: '+e.message)}
-      if(Date.now()-lastSpec>5000&&specErr<3){lastSpec=Date.now();try{await readSpectrum()}catch(e){specErr++;dbg('Spectrum: '+e.message)}}
+        statusTxt=S.dscale==null&&S.have?'DETECTING UNIT …':'CONNECTED'}catch(e){err('Read: '+e.message)}
+      if(S.have&&Date.now()-lastSpec>10000){lastSpec=Date.now();try{await readSpectrum();err('')}catch(e){err('Spectrum: '+e.message)}}
       await new Promise(r=>setTimeout(r,Math.max(0,120-(performance.now()-t0))));
     }
-  }catch(e){$('st').textContent='Error';$('cerr').textContent=String(e.message||e)}
+  }catch(e){S.conn=false;statusTxt='ERROR';err(String(e.message||e))}
 }
-function disconnect(){run=false;try{gdev&&gdev.gatt.connected&&gdev.gatt.disconnect()}catch(e){}}
+function disconnect(){run=false;try{gdev&&gdev.gatt.connected&&gdev.gatt.disconnect()}catch(e){}S.conn=false;statusTxt='DISCONNECTED';inMenu=false}
 
-/* ---------- UI wiring ---------- */
-$$('#nav button').forEach(b=>b.onclick=()=>setPage(+b.dataset.p));
-$('bConn').onclick=connect;
-const menu=on=>$('menu').classList.toggle('on',on);
-$('bMenu').onclick=()=>{sync();menu(true)};$('bClose').onclick=()=>menu(false);$('menu').onclick=e=>{if(e.target.id==='menu')menu(false)};
-$$('#uSeg button').forEach(b=>b.onclick=()=>{cfg.unit=+b.dataset.u;save();sync()});
-$$('#smSeg button').forEach(b=>b.onclick=()=>{cfg.sm=b.dataset.s;save();sync()});
-['t1','t2','t3'].forEach((id,i)=>$(id).onchange=e=>{const v=cfg.thr.slice();v[i]=parseFloat(e.target.value);
-  if(v[0]>=.01&&v[0]<v[1]&&v[1]<v[2]&&v[2]<=250){cfg.thr=v;save()}else{e.target.value=cfg.thr[i];dbg('Need 0.01 ≤ warning < high < evacuate ≤ 250')}});
-$('alOn').onchange=e=>{cfg.alarm=e.target.checked;save()};$('snd').onchange=e=>{audioInit();cfg.sound=e.target.checked;save()};
-$('vol').oninput=e=>{cfg.vol=+e.target.value;save()};
-$$('[data-c]').forEach(el=>el.onchange=()=>{cfg.trig[el.dataset.c]=el.checked;save()});
-$('bMute').onclick=()=>{if(level){muted=true;mutedLevel=level}menu(false)};
-$('bRstD').onclick=()=>{S.dbase=S.dint};$('bRstP').onclick=()=>{S.peak=0};
-$('bRstS').onclick=()=>{S.diffs=[];ID={ids:[],msg:'Collecting spectrum 0/400'};lockName=null};
-$('bDisc').onclick=()=>{menu(false);disconnect()};
-function sync(){
-  $$('#uSeg button').forEach(b=>b.classList.toggle('on',+b.dataset.u===cfg.unit));$$('#smSeg button').forEach(b=>b.classList.toggle('on',b.dataset.s===cfg.sm));
-  ['t1','t2','t3'].forEach((id,i)=>$(id).value=cfg.thr[i]);$('alOn').checked=cfg.alarm;$('snd').checked=cfg.sound;$('vol').value=cfg.vol;
-  $$('[data-c]').forEach(el=>el.checked=!!cfg.trig[el.dataset.c]);
-}
-sync();requestAnimationFrame(draw);
+/* ---------- buttons ---------- */
+let entIdx=0;
+function entry(i){entIdx=i;$('entL').textContent=['Warning','High alarm','Evacuate'][i]+' threshold ('+(R()?'µR/h':'µSv/h')+')';$('entI').value=(cfg.thr[i]*(R()?100:1));$('ent').classList.add('on');setTimeout(()=>$('entI').focus(),50)}
+$('entC').onclick=()=>$('ent').classList.remove('on');
+$('entO').onclick=()=>{const v=parseFloat($('entI').value)/(R()?100:1),t=cfg.thr.slice();t[entIdx]=v;
+  if(v>=.01&&t[0]<t[1]&&t[1]<t[2]&&t[2]<=250){cfg.thr=t;save();err('')}else err('Need 0.01 ≤ warn < alarm < evac ≤ 250 µSv/h');$('ent').classList.remove('on')};
+$('bL').onclick=()=>{if(S.conn)inMenu=!inMenu};
+const mv=d=>{if(!S.conn)return;if(inMenu)mIdx=(mIdx+d+menuItems().length)%menuItems().length;else page=(page+d+PAGES.length)%PAGES.length};
+$('bU').onclick=()=>mv(-1);$('bD').onclick=()=>mv(1);
+$('bR').onclick=()=>{if(!S.conn)return;if(level&&!muted){muted=true;mutedLevel=level}else if(inMenu){menuItems()[mIdx][2]();save()}else mv(1)};
+$('lcd').onclick=()=>{if(!S.conn||inMenu||page!==0)return;const seqs=[['DOSE','SV'],['DOSE','R'],['COUNT','CPS'],['COUNT','CPM']];
+  let i=cfg.main==='DOSE'?(R()?1:0):(cfg.cu==='CPM'?3:2);i=(i+1)%4;const[m,u]=seqs[i];cfg.main=m;if(m==='DOSE')cfg.ds=u;else cfg.cu=u;save()};
+$('cbtn').onclick=()=>{audioInit();S.conn?disconnect():connect()};
+requestAnimationFrame(frame);
 </script>
 </body>
 </html>
