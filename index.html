@@ -1,135 +1,152 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <title>RadEye · Radiacode</title>
-<meta name="claude:search" content="Mobile Web-Bluetooth-App, die einen Radiacode 102 per Bluetooth ausliest und wie ein Thermo RadEye SPRD darstellt: Dosisleistung, Zählrate, Alarmstufen, Geigerzähler-Klicken und Verlaufsgrafik. Läuft in Bluefy auf dem iPhone. Dunkles Gerätedesign mit LCD-Anzeige.">
+<meta name="claude:search" content="Mobile Web Bluetooth app that reads a Radiacode 102 and presents it like a Thermo RadEye SPRD: dose rate, count rate, alarm levels, Geiger clicks, live spectrum and automatic nuclide identification. Dark instrument look with LCD display, bottom tabs and a settings menu. Runs in Bluefy on iPhone.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>☢️</text></svg>">
 <style>
-:root{color-scheme:dark;--bg:#121417;--btn:#2a2d32;--btn2:#3e434b;--txt:#e0e6ed;--ink:#0b1210;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-*{box-sizing:border-box}
-html,body{margin:0;background:var(--bg);color:var(--txt);font-family:-apple-system,system-ui,"Segoe UI",sans-serif}
-body{padding:10px 12px 24px;max-width:560px;margin:0 auto}
-.top{display:flex;justify-content:space-between;font-size:13px;opacity:.85;margin-bottom:8px;gap:8px}
-#lcd{background:#9ec2b8;color:var(--ink);border-radius:14px;padding:14px 16px;border:3px solid #000;transition:background .1s}
-#lcd .lbl{font:600 12px ui-monospace,monospace;letter-spacing:.08em;display:flex;justify-content:space-between}
-#val{font:700 clamp(56px,20vw,96px)/1.05 ui-monospace,Menlo,monospace;margin-top:6px}
-#unit{font:600 24px ui-monospace,monospace;margin-left:6px}
-#sub{font:14px ui-monospace,monospace;display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;margin-top:8px}
-canvas{width:100%;height:110px;display:block;margin-top:10px;background:rgba(0,0,0,.12);border-radius:8px}
-.row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
-button{background:var(--btn);color:var(--txt);border:0;border-radius:12px;padding:14px 4px;font-size:15px;font-weight:600;-webkit-tap-highlight-color:transparent}
-button:active{background:var(--btn2)}
-button.big{grid-column:span 2;background:#1d5c8a}
-details{margin-top:12px;background:#1b1e22;border-radius:12px;padding:10px 14px}
-summary{font-weight:600}
-label{display:flex;justify-content:space-between;align-items:center;margin:10px 0;gap:10px;font-size:14px}
-input[type=number]{width:110px;background:#0e1013;color:var(--txt);border:1px solid #444;border-radius:8px;padding:8px;font-size:16px}
-input[type=range]{width:160px}
-#dbg{font:11px ui-monospace,monospace;opacity:.6;margin-top:12px;word-break:break-all;min-height:2.4em}
+:root{color-scheme:dark;--bg:#0d0f12;--p:#171a1f;--p2:#20242b;--ln:#2c323b;--tx:#e6ebf1;--dim:#8a94a3;--ac:#4aa3ff;--ink:#0a1210;box-sizing:border-box}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font-family:-apple-system,system-ui,"Segoe UI",sans-serif;overscroll-behavior:none}
+#app{height:100%;max-width:560px;margin:0 auto;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+header{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--ln)}
+#led{width:11px;height:11px;border-radius:50%;background:#1c2b22;box-shadow:0 0 0 2px #000}
+#st{flex:1;font-size:13px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bat{font:600 12px ui-monospace,monospace;color:var(--dim)}
+.ib{background:var(--p2);border:1px solid var(--ln);color:var(--tx);border-radius:10px;padding:7px 13px;font-size:14px;font-weight:600}
+main{flex:1;overflow-y:auto;padding:12px 14px}
+.pg{display:none}.pg.on{display:block}
+#lcd{border-radius:16px;padding:14px 16px 12px;color:var(--ink);background:#9ec2b8;border:2px solid #05090a;box-shadow:inset 0 2px 8px rgba(0,0,0,.25),0 6px 20px rgba(0,0,0,.5);transition:background .08s}
+.lr{display:flex;justify-content:space-between;font:700 11px ui-monospace,monospace;letter-spacing:.12em;opacity:.8}
+#val{font:700 clamp(60px,21vw,100px)/1 ui-monospace,Menlo,monospace;letter-spacing:-.03em;margin-top:8px;font-variant-numeric:tabular-nums}
+#unit{font:700 24px ui-monospace,monospace;margin-left:6px}
+.sub{display:flex;justify-content:space-between;flex-wrap:wrap;gap:2px 10px;font:600 13px ui-monospace,monospace;margin-top:8px;opacity:.85}
+#idb{margin-top:12px;background:var(--p);border:1px solid var(--ln);border-radius:14px;padding:12px 14px}
+#idb .n{font-size:22px;font-weight:700}#idb .m{font-size:13px;color:var(--dim);margin-top:2px}
+.tag{display:inline-block;font:700 11px ui-monospace,monospace;padding:2px 7px;border-radius:6px;background:var(--p2);margin-left:6px;vertical-align:middle}
+.tag.IND{background:#7a4a12}.tag.MED{background:#1d5a70}.tag.SNM{background:#7a1d1d}.tag.NORM{background:#24402f}
+canvas{width:100%;display:block;background:var(--p);border:1px solid var(--ln);border-radius:12px;margin-top:12px}
+nav{display:grid;grid-template-columns:repeat(4,1fr);background:var(--p);border-top:1px solid var(--ln)}
+nav button{background:none;border:0;color:var(--dim);padding:12px 0 10px;font-size:12px;font-weight:600;letter-spacing:.04em}
+nav button.on{color:var(--ac);box-shadow:inset 0 2px 0 var(--ac)}
+.card{background:var(--p);border:1px solid var(--ln);border-radius:14px;padding:4px 14px;margin-bottom:12px}
+.kv{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--ln);font-size:14px}.kv:last-child{border:0}.kv span:first-child{color:var(--dim)}
+.idr{padding:10px 0;border-bottom:1px solid var(--ln)}.idr:last-child{border:0}
+#conn{position:fixed;inset:0;z-index:5;background:rgba(5,7,9,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:30px;text-align:center}
+#conn h1{margin:0;font-size:26px}#conn p{margin:0;color:var(--dim);font-size:14px;max-width:320px}
+.go{background:var(--ac);color:#04121f;border:0;border-radius:14px;padding:16px 38px;font-size:17px;font-weight:700}
+#menu{position:fixed;inset:0;z-index:8;background:rgba(0,0,0,.6);display:none;align-items:flex-end}
+#menu.on{display:flex}
+#sheet{background:var(--p);width:100%;max-width:560px;margin:0 auto;border-radius:20px 20px 0 0;max-height:88%;overflow-y:auto;padding:16px 16px calc(20px + env(safe-area-inset-bottom,0px))}
+#sheet h3{margin:16px 0 8px;font-size:12px;letter-spacing:.1em;color:var(--dim);text-transform:uppercase}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--p2);border-radius:10px;padding:3px;gap:3px}
+.seg button{background:none;border:0;color:var(--dim);padding:10px 2px;border-radius:8px;font-size:14px;font-weight:600}
+.seg button.on{background:var(--ac);color:#04121f}
+.row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;font-size:15px;gap:10px}
+input[type=number]{width:100px;background:var(--p2);color:var(--tx);border:1px solid var(--ln);border-radius:8px;padding:8px;font-size:16px;text-align:right}
+input[type=range]{width:170px}
+.sw{appearance:none;width:50px;height:30px;border-radius:15px;background:#3a414b;position:relative}
+.sw:checked{background:#2fbf71}.sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.15s}.sw:checked::after{left:23px}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.btns button{background:var(--p2);border:1px solid var(--ln);color:var(--tx);border-radius:10px;padding:12px;font-size:14px;font-weight:600}
+.btns .red{color:#ff7a70}
+#dbg{font:11px ui-monospace,monospace;color:var(--dim);margin-top:10px;word-break:break-all;min-height:2.6em}
 </style>
 </head>
 <body>
-<div class="top"><span id="st">Nicht verbunden</span><span id="bat"></span></div>
-
-<div id="lcd">
-  <div class="lbl"><span id="mode">DOSISLEISTUNG</span><span id="lvl">NORMAL</span></div>
-  <div><span id="val">--.--</span><span id="unit">µSv/h</span></div>
-  <div id="sub"><span id="s1"></span><span id="s2"></span><span id="s3"></span></div>
-  <canvas id="gr" width="520" height="140"></canvas>
+<div id="app">
+<header><div id="led"></div><div id="st">Not connected</div><div id="bat"></div><button class="ib" id="bMenu">Menu</button></header>
+<main>
+ <section class="pg on" id="p0">
+  <div id="lcd">
+   <div class="lr"><span id="mode">DOSE RATE</span><span id="lvl">NORMAL</span></div>
+   <div><span id="val">--.--</span><span id="unit">µSv/h</span></div>
+   <div class="sub"><span id="s1"></span><span id="s2"></span><span id="s3"></span></div>
+  </div>
+  <div id="idb"><div class="n" id="idn">Waiting for data</div><div class="m" id="idm"></div></div>
+  <canvas id="g0" width="560" height="170"></canvas>
+ </section>
+ <section class="pg" id="p1">
+  <canvas id="sp" width="560" height="330"></canvas>
+  <div class="card" id="idl" style="margin-top:12px"></div>
+ </section>
+ <section class="pg" id="p2"><canvas id="g2" width="560" height="420"></canvas></section>
+ <section class="pg" id="p3"><div class="card" id="inf"></div><div id="dbg"></div></section>
+</main>
+<nav id="nav"><button class="on" data-p="0">MAIN</button><button data-p="1">SPECTRUM</button><button data-p="2">TREND</button><button data-p="3">INFO</button></nav>
 </div>
 
-<div class="row">
-  <button class="big" id="bConn">Verbinden</button>
-  <button id="bDemo">Demo</button>
-  <button id="bUnit">Einheit</button>
-  <button id="bMute">Stumm</button>
-  <button id="bSnd">Ton an</button>
-  <button id="bRst">Dosis 0</button>
-  <button id="bPeak">Peak 0</button>
-</div>
+<div id="conn"><h1>RadEye · Radiacode</h1><p>Switch on your Radiacode and close the official app, then connect.</p><button class="go" id="bConn">Connect</button><p id="cerr" style="color:#ff7a70"></p></div>
 
-<details>
-  <summary>Einstellungen</summary>
-  <label>Warnung (µSv/h)<input id="t1" type="number" step="any" min="0.01" max="250"></label>
-  <label>Hochalarm (µSv/h)<input id="t2" type="number" step="any" min="0.01" max="250"></label>
-  <label>Evakuieren (µSv/h)<input id="t3" type="number" step="any" min="0.01" max="250"></label>
-  <label>Lautstärke<input id="vol" type="range" min="0" max="1" step="0.05"></label>
-  <label>Glättung
-    <select id="sm" style="font-size:16px;padding:6px;background:#0e1013;color:var(--txt);border-radius:8px">
-      <option value="F">Schnell</option><option value="A">Auto</option><option value="S">Langsam</option>
-    </select>
-  </label>
-</details>
-<div id="dbg"></div>
+<div id="menu"><div id="sheet">
+ <h3>Main display</h3><div class="seg" id="uSeg"><button data-u="0">µSv/h</button><button data-u="1">µR/h</button><button data-u="2">cps</button><button data-u="3">cpm</button></div>
+ <h3>Alarm thresholds (µSv/h)</h3>
+ <div class="row">Warning<input id="t1" type="number" step="any"></div>
+ <div class="row">High alarm<input id="t2" type="number" step="any"></div>
+ <div class="row">Evacuate<input id="t3" type="number" step="any"></div>
+ <div class="row">Alarms enabled<input class="sw" type="checkbox" id="alOn"></div>
+ <h3>Sound</h3>
+ <div class="row">Click sound<input class="sw" type="checkbox" id="snd"></div>
+ <div class="row">Volume<input id="vol" type="range" min="0" max="1" step="0.05"></div>
+ <h3>Response</h3><div class="seg" id="smSeg"><button data-s="F">Fast</button><button data-s="A">Auto</button><button data-s="S">Slow</button></div>
+ <h3>Identification triggers</h3>
+ <div class="row">Natural (NORM)<input class="sw" type="checkbox" data-c="NORM"></div>
+ <div class="row">Medical (MED)<input class="sw" type="checkbox" data-c="MED"></div>
+ <div class="row">Industrial (IND)<input class="sw" type="checkbox" data-c="IND"></div>
+ <div class="row">Nuclear material (SNM)<input class="sw" type="checkbox" data-c="SNM"></div>
+ <div class="btns"><button id="bMute">Mute alarm</button><button id="bRstD">Reset dose</button><button id="bRstP">Reset peak</button><button id="bRstS">Reset spectrum</button><button id="bDisc" class="red">Disconnect</button><button id="bClose">Close</button></div>
+</div></div>
 
 <script>
-const $=id=>document.getElementById(id);
+const $=id=>document.getElementById(id),$$=s=>[...document.querySelectorAll(s)];
 const SVC='e63215e5-7003-49d8-96b0-b024798fb901',WCH='e63215e6-7003-49d8-96b0-b024798fb901',NCH='e63215e7-7003-49d8-96b0-b024798fb901';
-const UNITS=['µSv/h','µR/h','cps','cpm'];
-const COL={n:'#9ec2b8',w:'#e2be52',a:'#d9534f',e:'#ff3333'};
-const CPS_PER_USVH=30;
-let cfg={unit:0,thr:[0.5,2,10],vol:.6,sound:true,sm:'A'};
-try{Object.assign(cfg,JSON.parse(localStorage.getItem('radeye')||'{}'))}catch(e){}
-const save=()=>{try{localStorage.setItem('radeye',JSON.stringify(cfg))}catch(e){}};
+const CPS_PER_USVH=30,UN=['µSv/h','µR/h','cps','cpm'];
+const COL={n:'#9ec2b8',i:'#8fb8d0',w:'#e2be52',a:'#d9534f',e:'#ff3333'};
+let cfg={unit:0,thr:[0.5,2,10],vol:.6,sound:true,alarm:true,sm:'F',trig:{NORM:false,MED:true,IND:true,SNM:true}};
+try{const o=JSON.parse(localStorage.getItem('radeye2')||'{}');Object.assign(cfg,o);cfg.trig=Object.assign({NORM:false,MED:true,IND:true,SNM:true},o.trig)}catch(e){}
+const save=()=>{try{localStorage.setItem('radeye2',JSON.stringify(cfg))}catch(e){}};
 const dbg=t=>{$('dbg').textContent=t};
 
-/* ---------- Messdaten-Zustand ---------- */
-const S={est:0,have:false,haveDose:false,dest:0,dscale:null,cal:[],dint:0,dbase:0,peak:0,charge:null,hist:[],demo:false};
-let cval=0,dval=null,level=0,muted=false,mutedLevel=0,tLast=performance.now();
+/* ---------- state ---------- */
+const S={est:0,have:false,haveDose:false,dest:0,dscale:null,cal:[],dint:0,dbase:0,peak:0,charge:null,hist:[],t0:Date.now(),
+ sprev:null,diffs:[],calib:null,specT:0,specN:0};
+let cval=0,dval=null,level=0,muted=false,mutedLevel=0,tLast=performance.now(),ID={ids:[],msg:'Waiting for spectrum'},lockName=null,lost=0;
 
 function push(r,T,d){
   if(!S.have){S.est=r;S.have=true;S.dest=d??0}
   else{
     const sig=Math.sqrt(Math.max(S.est,.5)/T),z=Math.abs(r-S.est)/sig;
-    const tau=cfg.sm==='F'?1.5:cfg.sm==='S'?8:Math.max(.4,6/(1+(z/2)**2));
-    const a=1-Math.exp(-T/tau);
-    S.est+=(r-S.est)*a;
+    const tau=cfg.sm==='F'?.8:cfg.sm==='S'?8:Math.max(.3,6/(1+(z/2)**2));
+    const a=1-Math.exp(-T/tau);S.est+=(r-S.est)*a;
     if(d!=null)S.dest=S.haveDose?S.dest+(d-S.dest)*a:d;
   }
   if(d!=null){
     S.haveDose=true;S.dint+=d*T;
-    if(S.dscale==null&&r>=1.5&&d>0){
-      S.cal.push((r/CPS_PER_USVH)/d);
-      if(S.cal.length>=25){const m=[...S.cal].sort((a,b)=>a-b)[S.cal.length>>1];S.dscale=10**Math.round(Math.log10(m))}
-    }
+    if(S.dscale==null&&r>=1.5&&d>0){S.cal.push((r/CPS_PER_USVH)/d);
+      if(S.cal.length>=15){const m=[...S.cal].sort((a,b)=>a-b)[S.cal.length>>1];S.dscale=10**Math.round(Math.log10(m))}}
   }
-  S.hist.push([Date.now(),r,S.est]);if(S.hist.length>300)S.hist.shift();
+  S.hist.push([Date.now(),r,S.est]);if(S.hist.length>600)S.hist.shift();
 }
 const doseRate=()=>S.dscale==null||!S.haveDose?null:S.dest*S.dscale;
 const dose=()=>S.dscale==null?null:(S.dint-S.dbase)*S.dscale/3600;
 
-/* ---------- Formatierung ---------- */
-function auto(vMicro,dec){
-  const P=['µ','m',''],K=[1,1e3,1e6];let i=0;
-  for(;;){
-    const v=vMicro/K[i];let t=v.toFixed(dec(v));
-    if(i<2&&parseFloat(t)>=1000){i++;continue}
-    t=v.toFixed(dec(parseFloat(t)));return[t,P[i]];
-  }
-}
-const decRate=v=>v>=100?0:v>=10?1:2, decDose=v=>v>=100?1:v>=10?2:3;
+/* ---------- formatting ---------- */
+function auto(v,dec){const P=['µ','m',''],K=[1,1e3,1e6];let i=0;for(;;){const x=v/K[i];let t=x.toFixed(dec(x));if(i<2&&parseFloat(t)>=1000){i++;continue}return[x.toFixed(dec(parseFloat(t))),P[i]]}}
+const dR=v=>v>=100?0:v>=10?1:2,dD=v=>v>=100?1:v>=10?2:3;
+const cpsT=c=>c<100?c.toFixed(1):c.toFixed(0);
 function fmtMain(u){
-  if(u===0||u===1){
-    const d=dval;if(d==null)return['--.--',u?'µR/h':'µSv/h'];
-    const [t,p]=auto(Math.max(d,0)*(u?100:1),decRate);return[t,p+(u?'R/h':'Sv/h')];
-  }
-  if(u===3){return[String(Math.round(cval*60)),'cpm']}
-  return[cval<100?cval.toFixed(1):cval.toFixed(0),'cps'];
+  if(u<2){if(dval==null)return['--.--',u?'µR/h':'µSv/h'];const[t,p]=auto(Math.max(dval,0)*(u?100:1),dR);return[t,p+(u?'R/h':'Sv/h')]}
+  return u===3?[String(Math.round(cval*60)),'cpm']:[cpsT(cval),'cps'];
 }
-const fmtDose=d=>{if(d==null)return'-.--- µSv';const[t,p]=auto(Math.max(d,0),decDose);return`${t} ${p}Sv`};
-
-/* ---------- Alarmstufen ---------- */
+const fmtDose=d=>{if(d==null)return'-.--- µSv';const[t,p]=auto(Math.max(d,0),dD);return t+' '+p+'Sv'};
 function calcLevel(d){
-  if(d==null)return 0;const[t1,t2,t3]=cfg.thr;
-  if(d>=t3||(level===3&&d>=.9*t3))return 3;
-  if(d>=t2||(level===2&&d>=.9*t2))return 2;
-  if(d>=t1||(level>=1&&d>=.9*t1))return 1;
-  return 0;
+  if(d==null||!cfg.alarm)return 0;const[a,b,c]=cfg.thr;
+  if(d>=c||(level===3&&d>=.9*c))return 3;if(d>=b||(level===2&&d>=.9*b))return 2;if(d>=a||(level>=1&&d>=.9*a))return 1;return 0;
 }
 
-/* ---------- Audio ---------- */
+/* ---------- audio ---------- */
 let ac,chirp,mg,alO,alG;
 function audioInit(){
   if(ac){ac.resume&&ac.resume();return}
@@ -142,14 +159,11 @@ function audioInit(){
     setInterval(audioTick,25);
   }catch(e){dbg('Audio: '+e)}
 }
-function poisson(l){let L=Math.exp(-l),k=0,p=1;do{k++;p*=Math.random()}while(p>L);return k-1}
+function poisson(l){const L=Math.exp(-l);let k=0,p=1;do{k++;p*=Math.random()}while(p>L);return k-1}
 function audioTick(){
-  if(!ac)return;
-  mg.gain.value=cfg.sound?cfg.vol**2:0;
-  const r=cval;
-  if(cfg.sound&&r>0){
-    const n=poisson(Math.min(r,100)*.025);
-    const pf=.8+.55*Math.min(3.2,Math.log10(1+r));
+  if(!ac)return;mg.gain.value=cfg.sound?cfg.vol**2:0;
+  if(cfg.sound&&cval>0){
+    const n=poisson(Math.min(cval,100)*.025),pf=.8+.55*Math.min(3.2,Math.log10(1+cval));
     for(let i=0;i<n;i++){const s=ac.createBufferSource();s.buffer=chirp;s.playbackRate.value=pf;s.connect(mg);s.start(ac.currentTime+Math.random()*.025)}
   }
   const lv=(level&&!muted)?level:0,t=ac.currentTime;let on=false,f=2400;
@@ -159,156 +173,196 @@ function audioTick(){
   alO.frequency.value=f;alG.gain.value=on?.45:0;
 }
 
-/* ---------- Anzeige ---------- */
-const LV=['NORMAL','WARNUNG','HOCHALARM','EVAKUIEREN'];
+/* ---------- nuclide identification ---------- */
+const LIB=[['K-40','NORM',[[1460.8,10.7]]],['Ra-226','NORM',[[186.2,3.6],[351.9,35.6],[609.3,45.5],[1120.3,14.9],[1764.5,15.3]]],
+['Th-232','NORM',[[238.6,43.6],[338.3,11.3],[583.2,30.5],[911.2,25.8],[2614.5,35.8]]],['U-235','SNM',[[143.8,10.9],[185.7,57.2],[205.3,5]]],
+['Am-241','IND',[[59.5,35.9]]],['Cs-137','IND',[[661.7,85.1]]],['Cs-134','IND',[[604.7,97.6],[795.9,85.5],[563.2,8.4]]],
+['Co-60','IND',[[1173.2,99.9],[1332.5,100]]],['Co-57','MED',[[122.1,85.6],[136.5,10.7]]],['Na-22','IND',[[511,180.7],[1274.5,99.9]]],
+['Ba-133','IND',[[81,34.1],[302.9,18.3],[356,62.1]]],['Eu-152','IND',[[121.8,28.4],[344.3,26.6],[1408,21]]],['Mn-54','IND',[[834.8,100]]],
+['Zn-65','IND',[[1115.5,50]]],['Ir-192','IND',[[296,28.7],[308.5,29.7],[316.5,82.7],[468.1,47.8]]],['I-131','MED',[[364.5,81.5],[284.3,6.1],[637,7.2]]],
+['Tc-99m','MED',[[140.5,89]]],['I-123','MED',[[159,83]]],['Lu-177','MED',[[208.4,10.4],[112.9,6.2]]],['F-18','MED',[[511,193.5]]]];
+const eff=e=>(1-Math.exp(-e/30))/(1+(e/200)**1.3),sig=e=>Math.max(3,.917*Math.sqrt(e));
+function specWin(sec){
+  if(!S.diffs.length)return null;const cut=Date.now()-sec*1000,tot=new Float64Array(S.diffs[0][1].length);
+  for(const[t,d]of S.diffs)if(t>=cut)for(let i=0;i<d.length;i++)tot[i]+=d[i];return tot;
+}
+function energyOf(i){const c=S.calib;return c[0]+c[1]*i+c[2]*i*i}
+function chanOf(e){const c=S.calib;if(Math.abs(c[2])<1e-9)return(e-c[0])/c[1];return(-c[1]+Math.sqrt(c[1]*c[1]-4*c[2]*(c[0]-e)))/(2*c[2])}
+function lineZ(y,E){
+  const s=sig(E),de=S.calib[1]+2*S.calib[2]*chanOf(E),hw=Math.max(1.2*s,1.6*de),c=chanOf(E),h=hw/de;
+  let w=0,nw=0,b=0,nb=0;
+  for(let i=Math.max(0,Math.floor(c-3.2*h));i<=Math.min(y.length-1,Math.ceil(c+3.2*h));i++){
+    const d=Math.abs(i-c);if(d<=h){w+=y[i];nw++}else if(d>1.7*h){b+=y[i];nb++}
+  }
+  if(nw<2||nb<nw)return 0;const k=nw/nb,net=w-k*b,err=Math.sqrt(Math.max(w,1)+k*k*Math.max(b,1)+(.05*k*b)**2);
+  return net/err;
+}
+function analyze(){
+  const y=specWin(300);if(!y||!S.calib)return;let tot=0;for(let i=0;i<y.length;i++)tot+=y[i];
+  if(tot<400){ID={ids:[],msg:`Collecting spectrum ${Math.round(tot)}/400`,tot};return}
+  const found=[];
+  for(const[name,cat,lines]of LIB){
+    const L=lines.map(([e,i])=>({e,w:i*eff(e),z:(e>E(0)&&e<E(y.length-1))?lineZ(y,e):0}));
+    const wmax=Math.max(...L.map(l=>l.w)),wsum=L.reduce((a,l)=>a+l.w,0),main=L.find(l=>l.w===wmax);
+    const det=L.filter(l=>l.z>=2.5),frac=det.reduce((a,l)=>a+l.w,0)/wsum;
+    const single=L.filter(l=>l.w>=.2*wmax).length===1,need=single?6:5;
+    if(main.z<need)continue;
+    if(!single&&(frac<.6||L.some(l=>l.w>=.4*wmax&&l.z<1)))continue;
+    found.push({name,cat,z:Math.min(...det.filter(l=>l.w>=.2*wmax).map(l=>l.z)),zm:main.z,e:L.filter(l=>l.z>=2.5).map(l=>l.e).slice(0,3),multi:!single,det:det.length,n:L.length});
+  }
+  const multi=found.filter(f=>f.multi);
+  const ids=found.filter(f=>f.multi||!multi.some(m=>m.name!==f.name&&LIB.find(x=>x[0]===m.name)[2].some(l=>Math.abs(l[0]-LIB.find(x=>x[0]===f.name)[2][0][0])<4))).sort((a,b)=>(b.zm+(b.cat!=='NORM'?8:0))-(a.zm+(a.cat!=='NORM'?8:0)));
+  const names=ids.map(i=>i.name);
+  if(lockName&&names.includes(lockName)){lost=0;ids.sort((a,b)=>(b.name===lockName)-(a.name===lockName))}
+  else if(lockName){if(++lost>=3){lockName=names[0]||null;lost=0}else{const old=ID.ids.find(i=>i.name===lockName);if(old)ids.unshift(old)}}
+  else lockName=names[0]||null;
+  ID={ids:ids.filter(Boolean),msg:ids.length?'':'BACKGROUND',tot};
+}
+function E(i){return energyOf(i)}
+
+/* ---------- drawing ---------- */
+const P=['p0','p1','p2','p3'];let page=0;
+function setPage(p){page=p;P.forEach((id,i)=>$(id).classList.toggle('on',i===p));$$('#nav button').forEach((b,i)=>b.classList.toggle('on',i===p))}
+function fit(c){const r=c.getBoundingClientRect();if(!r.width)return null;const dpr=Math.min(2,devicePixelRatio||1);if(c.width!==Math.round(r.width*dpr)){c.width=Math.round(r.width*dpr);c.height=Math.round(r.height*dpr)}const g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,r.width,r.height);return{g,W:r.width,H:r.height}}
+function trend(id,h){
+  const c=$(id);c.style.height=h+'px';const f=fit(c);if(!f)return;const{g,W,H}=f,d=S.hist;if(d.length<2)return;
+  const mx=Math.max(5,...d.map(x=>Math.max(x[1],x[2])))*1.15,n=id==='g0'?120:600,a=d.slice(-n);
+  g.strokeStyle='#2c323b';g.lineWidth=1;for(let i=1;i<4;i++){g.beginPath();g.moveTo(0,H*i/4);g.lineTo(W,H*i/4);g.stroke()}
+  const ln=(k,col,w)=>{g.beginPath();a.forEach((p,j)=>{const x=j/(n-1)*W+(W-W*a.length/n),y=H-p[k]/mx*H;j?g.lineTo(x,y):g.moveTo(x,y)});g.strokeStyle=col;g.lineWidth=w;g.stroke()};
+  ln(1,'rgba(150,170,190,.35)',1);ln(2,'#4aa3ff',2.5);g.fillStyle='#8a94a3';g.font='11px ui-monospace,monospace';g.fillText(mx.toFixed(0)+' cps',6,14);
+}
+function specPlot(){
+  const c=$('sp');c.style.height='260px';const f=fit(c);if(!f)return;const{g,W,H}=f,y=specWin(300);
+  if(!y||!S.calib){g.fillStyle='#8a94a3';g.font='14px system-ui';g.fillText('Waiting for spectrum …',14,30);return}
+  const EM=3000,sm=Array.from(y,(v,i)=>(y[i-1]??v)*.25+v*.5+(y[i+1]??v)*.25);let mx=1;sm.forEach(v=>mx=Math.max(mx,v));const L=Math.log10(1+mx),X=e=>e/EM*W;
+  g.strokeStyle='#2c323b';g.fillStyle='#8a94a3';g.font='10px ui-monospace,monospace';
+  for(let e=0;e<=3000;e+=500){g.beginPath();g.moveTo(X(e),0);g.lineTo(X(e),H-16);g.stroke();g.fillText(e,X(e)+2,H-4)}
+  g.beginPath();g.moveTo(0,H-16);sm.forEach((v,i)=>{g.lineTo(X(energyOf(i)),H-16-Math.log10(1+v)/L*(H-30))});g.lineTo(W,H-16);g.fillStyle='rgba(74,163,255,.25)';g.fill();
+  g.beginPath();sm.forEach((v,i)=>{const x=X(energyOf(i)),yy=H-16-Math.log10(1+v)/L*(H-30);i?g.lineTo(x,yy):g.moveTo(x,yy)});g.strokeStyle='#4aa3ff';g.lineWidth=1.5;g.stroke();
+  g.fillStyle='#ffb84a';g.font='bold 10px ui-monospace,monospace';
+  (ID.ids[0]?ID.ids:[]).slice(0,3).forEach(it=>it.e.forEach(e=>{g.fillRect(X(e)-.5,0,1,H-16);g.fillText(it.name,Math.min(W-40,X(e)+3),12)}))
+}
+let infT=0;
 function draw(now){
-  const dt=Math.min(.25,(now-tLast)/1000);tLast=now;
-  const k=1-Math.exp(-dt/.25);
-  cval+=(S.est-cval)*k;
-  const d=doseRate();if(d!=null){dval=dval==null?d:dval+(d-dval)*k;S.peak=Math.max(S.peak,dval)}
-  const nl=calcLevel(dval);
-  if(nl===0||nl>mutedLevel)muted=false;
-  level=nl;
-  const fast=Math.floor(now/200)%2===0;
-  let bg=COL.n;
-  if(level===3)bg=fast?COL.e:COL.a;else if(level===2)bg=fast?COL.a:COL.n;else if(level===1)bg=COL.w;
-  $('lcd').style.background=bg;
-  $('lvl').textContent=LV[level]+(level&&muted?' (stumm)':'');
-  const u=cfg.unit,[t,un]=fmtMain(u);
-  $('val').textContent=t;$('unit').textContent=un;
-  $('mode').textContent=u<2?'DOSISLEISTUNG':'ZÄHLRATE';
-  const alt=u<2?(cval<100?cval.toFixed(1):cval.toFixed(0))+' cps':fmtMain(0).join(' ');
-  $('s1').textContent=alt;
-  $('s2').textContent='Dosis '+fmtDose(dose());
-  $('s3').textContent='Peak '+(S.peak?auto(S.peak,decRate).join('')+'Sv/h':'--');
-  $('bUnit').textContent=UNITS[u];
-  $('bMute').textContent=muted?'Stumm ✓':'Stumm';
-  $('bSnd').textContent=cfg.sound?'Ton an':'Ton aus';
-  if(S.dscale==null&&S.have)$('st').textContent=($('st').dataset.base||'')+' · Einheit wird erkannt …';
-  graph();
+  const dt=Math.min(.25,(now-tLast)/1000);tLast=now;const k=1-Math.exp(-dt/.1);
+  cval+=(S.est-cval)*k;const d=doseRate();if(d!=null){dval=dval==null?d:dval+(d-dval)*k;S.peak=Math.max(S.peak,dval)}
+  const nl=calcLevel(dval);if(nl===0||nl>mutedLevel)muted=false;if(nl>level)setPage(0);level=nl;
+  const top=ID.ids[0],trig=top&&cfg.trig[top.cat],fast=Math.floor(now/200)%2===0;
+  let bg=COL.n,led=(S.have&&Math.floor(now/Math.max(80,1000/Math.min(12,Math.max(1,cval/3))))%2)?'#2ecc71':'#1c2b22';
+  if(level===3){bg=fast?COL.e:COL.a;led=fast?'#f00':'#500'}else if(level===2){bg=fast?COL.a:COL.n;led=fast?'#f22':'#411'}
+  else if(level===1){bg=COL.w;led=fast?'#fa0':'#430'}else if(trig){bg=COL.i;led=Math.floor(now/600)%2?'#fa0':'#2c3e4c'}
+  $('lcd').style.background=bg;$('led').style.background=led;
+  const u=cfg.unit,[t,un]=fmtMain(u);$('val').textContent=t;$('unit').textContent=un;
+  $('mode').textContent=u<2?'DOSE RATE':'COUNT RATE';
+  $('lvl').textContent=level?['','WARNING','HIGH ALARM','EVACUATE'][level]+(muted?' · MUTED':''):(trig?'INVESTIGATE':'NORMAL');
+  $('s1').textContent=u<2?cpsT(cval)+' cps':fmtMain(0).join(' ');$('s2').textContent='Σ '+fmtDose(dose());
+  $('s3').textContent=S.peak?'▲ '+auto(S.peak,dR).join('')+'Sv/h':'';
+  if(top){$('idn').innerHTML=top.name+`<span class="tag ${top.cat}">${top.cat}</span>`;$('idm').textContent=`${top.det}/${top.n} lines · confidence ${top.z>=10?'high':'medium'}${ID.ids.length>1?' · also '+ID.ids.slice(1,3).map(i=>i.name).join(', '):''}`}
+  else{$('idn').textContent=ID.msg||(S.have?'Waiting for spectrum':'No data');$('idm').textContent=S.dscale==null&&S.have?'Detecting dose unit …':''}
+  if(page===0)trend('g0',150);else if(page===2)trend('g2',Math.max(260,innerHeight-230));else if(page===1)specPlot();
+  if(now-infT>500){infT=now;info()}
   requestAnimationFrame(draw);
 }
-function graph(){
-  const c=$('gr'),g=c.getContext('2d'),W=c.width,H=c.height;g.clearRect(0,0,W,H);
-  const h=S.hist;if(h.length<2)return;
-  const mx=Math.max(5,...h.map(x=>Math.max(x[1],x[2])))*1.1;
-  const line=(i,col,w)=>{g.beginPath();h.forEach((p,j)=>{const x=j/(299)*W,y=H-p[i]/mx*H;j?g.lineTo(x,y):g.moveTo(x,y)});g.strokeStyle=col;g.lineWidth=w;g.stroke()};
-  line(1,'rgba(11,18,16,.35)',1);line(2,'#0b1210',2.5);
-  g.fillStyle='#0b1210';g.font='14px monospace';g.fillText(mx.toFixed(0)+' cps',6,16);
+function info(){
+  if(page===1){$('idl').innerHTML=ID.ids.length?ID.ids.map(i=>`<div class="idr"><b>${i.name}</b><span class="tag ${i.cat}">${i.cat}</span><div style="color:var(--dim);font-size:13px;margin-top:3px">${i.e.map(e=>e.toFixed(0)+' keV').join(' · ')} · z=${i.z.toFixed(1)}</div></div>`).join(''):`<div class="idr" style="color:var(--dim)">${ID.msg||'No spectrum yet'}</div>`}
+  if(page===3){const up=(Date.now()-S.t0)/1000,kv=(a,b)=>`<div class="kv"><span>${a}</span><span>${b}</span></div>`;
+   $('inf').innerHTML=kv('Dose rate raw unit',S.dscale==null?'detecting …':'×'+S.dscale)+kv('Accumulated dose',fmtDose(dose()))+kv('Peak',S.peak?auto(S.peak,dR).join('')+'Sv/h':'–')+kv('Count rate',cpsT(cval)+' cps / '+Math.round(cval*60)+' cpm')+kv('Spectrum counts (5 min)',ID.tot!=null?Math.round(ID.tot):'–')+kv('Calibration',S.calib?S.calib.map(v=>v.toPrecision(4)).join(' / '):'–')+kv('Session',Math.floor(up/3600)+'h '+Math.floor(up/60)%60+'m '+Math.floor(up%60)+'s')}
 }
 
-/* ---------- Radiacode-BLE-Protokoll ---------- */
+/* ---------- Radiacode BLE ---------- */
 let wch,nch,seq=0,pend=null,rbuf=null,rsize=0,gdev=null,run=false;
 function onNote(e){
-  const v=new Uint8Array(e.target.value.buffer.slice(e.target.value.byteOffset,e.target.value.byteOffset+e.target.value.byteLength));
-  if(!rbuf){rsize=new DataView(v.buffer).getInt32(0,true);rbuf=v.slice(4)}
-  else{const n=new Uint8Array(rbuf.length+v.length);n.set(rbuf);n.set(v,rbuf.length);rbuf=n}
+  const dv=e.target.value,v=new Uint8Array(dv.buffer.slice(dv.byteOffset,dv.byteOffset+dv.byteLength));
+  if(!rbuf){rsize=new DataView(v.buffer).getInt32(0,true);rbuf=v.slice(4)}else{const n=new Uint8Array(rbuf.length+v.length);n.set(rbuf);n.set(v,rbuf.length);rbuf=n}
   if(rbuf.length>=rsize&&pend){const r=rbuf.slice(0,rsize);rbuf=null;const p=pend;pend=null;p(r)}
 }
 async function exec(cmd,args=[]){
-  const hdr=[cmd&255,cmd>>8,0,0x80+seq];seq=(seq+1)%32;
-  const body=[...hdr,...args],req=new Uint8Array(4+body.length);
-  new DataView(req.buffer).setInt32(0,body.length,true);req.set(body,4);
-  rbuf=null;
+  const hdr=[cmd&255,cmd>>8,0,0x80+seq];seq=(seq+1)%32;const body=[...hdr,...args],req=new Uint8Array(4+body.length);
+  new DataView(req.buffer).setInt32(0,body.length,true);req.set(body,4);rbuf=null;
   const resp=new Promise((res,rej)=>{pend=res;setTimeout(()=>{if(pend===res){pend=null;rej(new Error('Timeout'))}},4000)});
-  for(let i=0;i<req.length;i+=18){
-    const ch=req.slice(i,i+18);
-    if(wch.writeValueWithoutResponse)await wch.writeValueWithoutResponse(ch);else await wch.writeValue(ch);
-  }
-  const r=await resp;
-  for(let i=0;i<4;i++)if(r[i]!==hdr[i])throw new Error('Header-Mismatch');
+  for(let i=0;i<req.length;i+=18){const ch=req.slice(i,i+18);if(wch.writeValueWithoutResponse)await wch.writeValueWithoutResponse(ch);else await wch.writeValue(ch)}
+  const r=await resp;for(let i=0;i<4;i++)if(r[i]!==hdr[i])throw new Error('Header mismatch');
   return new DataView(r.buffer,r.byteOffset+4,r.length-4);
 }
 const u32=v=>[v&255,(v>>8)&255,(v>>16)&255,(v>>>24)&255];
 function parseBuf(dv){
   const out=[];let p=0;const n=dv.byteLength;
   while(n-p>=7){
-    const eid=dv.getUint8(p+1),gid=dv.getUint8(p+2),ts=dv.getInt32(p+3,!0)*10;p+=7;
-    const k=eid*256+gid;
+    const eid=dv.getUint8(p+1),gid=dv.getUint8(p+2),ts=dv.getInt32(p+3,!0)*10;p+=7;const k=eid*256+gid;
     if(k===0){if(n-p<15)break;out.push({cr:dv.getFloat32(p,!0),dr:dv.getFloat32(p+4,!0),ts});p+=15}
-    else if(k===1){p+=8}
-    else if(k===2){p+=16}
-    else if(k===3){if(n-p<14)break;let c=dv.getUint16(p+10,!0);S.charge=c<=100?c:c/100;p+=14}
-    else if(k===6){p+=6}
-    else if(k===7){p+=4}
-    else{dbg(`Unbekannter Datensatz eid=${eid} gid=${gid} – Rest verworfen`);break}
+    else if(k===1)p+=8;else if(k===2)p+=16;
+    else if(k===3){if(n-p<14)break;const c=dv.getUint16(p+10,!0);S.charge=c<=100?c:c/100;p+=14}
+    else if(k===6)p+=6;else if(k===7)p+=4;
+    else{dbg(`Unknown record eid=${eid} gid=${gid}`);break}
   }
   return out;
 }
+function decV1(dv,p,end){const o=[];let last=0;while(p+2<=end){const u=dv.getUint16(p,!0);p+=2;const cnt=(u>>4)&4095,vl=u&15;
+  for(let i=0;i<cnt;i++){let v;if(vl===0)v=0;else if(vl===1)v=last+dv.getInt8(p++);else if(vl===2){v=last+dv.getInt16(p,!0);p+=2}else{v=last+dv.getInt32(p,!0);p+=4}last=v;o.push(v)}}return o}
+async function readSpectrum(){
+  const dv=await exec(0x0826,u32(0x200)),rc=dv.getUint32(0,!0),fl=dv.getUint32(4,!0);if(rc!==1)throw new Error('spectrum rc='+rc);
+  const end=Math.min(8+fl,dv.byteLength),a=[dv.getFloat32(12,!0),dv.getFloat32(16,!0),dv.getFloat32(20,!0)];let c=[];
+  if(end-24===4096)for(let p=24;p<end;p+=4)c.push(dv.getUint32(p,!0));else c=decV1(dv,24,end);
+  if(c.length!==1024)throw new Error('Spectrum format unknown ('+c.length+' ch, '+(end-24)+' B)');
+  S.calib=a;const prev=S.sprev;
+  if(!prev)S.diffs.push([Date.now(),c.slice()]);
+  else{let d=c.map((v,i)=>v-prev[i]);if(Math.min(...d)<0)d=c.slice();S.diffs.push([Date.now(),d])}
+  S.sprev=c;if(S.diffs.length>80)S.diffs.shift();analyze();
+}
 async function connect(){
-  audioInit();
-  if(!navigator.bluetooth){dbg('Web Bluetooth fehlt – bitte in Bluefy öffnen.');return}
+  audioInit();$('cerr').textContent='';
+  if(!navigator.bluetooth){$('cerr').textContent='Web Bluetooth missing – open this page in Bluefy.';return}
   try{
-    S.demo=false;
-    $('st').textContent='Suche …';
+    $('st').textContent='Searching …';
     gdev=await navigator.bluetooth.requestDevice({filters:[{namePrefix:'RadiaCode'},{namePrefix:'Radiacode'},{services:[SVC]}],optionalServices:[SVC]});
-    gdev.addEventListener('gattserverdisconnected',()=>{run=false;$('st').textContent='Getrennt';$('bConn').textContent='Neu verbinden'});
-    $('st').textContent='Verbinde …';
+    gdev.addEventListener('gattserverdisconnected',()=>{run=false;$('st').textContent='Disconnected';$('conn').style.display='flex';$('bConn').textContent='Reconnect'});
+    $('st').textContent='Connecting …';
     const srv=await gdev.gatt.connect(),svc=await srv.getPrimaryService(SVC);
     wch=await svc.getCharacteristic(WCH);nch=await svc.getCharacteristic(NCH);
     await nch.startNotifications();nch.addEventListener('characteristicvaluechanged',onNote);
     await exec(0x0007,[1,0xff,0x12,0xff]);
-    try{
-      const d=new Date();
-      await exec(0x0A04,[d.getDate(),d.getMonth()+1,d.getFullYear()-2000,0,d.getSeconds(),d.getMinutes(),d.getHours(),0]);
-      await exec(0x0825,[...u32(0x0504),...u32(0)]);
-    }catch(e){dbg('Zeit setzen: '+e.message)}
-    $('st').dataset.base='Verbunden: '+(gdev.name||'Radiacode');$('st').textContent=$('st').dataset.base;
-    $('bConn').textContent='Trennen';
-    run=true;let first=true,lastTs=null;
+    try{const d=new Date();await exec(0x0A04,[d.getDate(),d.getMonth()+1,d.getFullYear()-2000,0,d.getSeconds(),d.getMinutes(),d.getHours(),0]);await exec(0x0825,[...u32(0x0504),...u32(0)])}catch(e){dbg('Set time: '+e.message)}
+    $('st').textContent='Connected · '+(gdev.name||'Radiacode');$('conn').style.display='none';
+    S.t0=Date.now();run=true;let first=true,lastTs=null,lastSpec=0,specErr=0;
     try{navigator.wakeLock&&navigator.wakeLock.request('screen')}catch(e){}
     while(run){
+      const t0=performance.now();
       try{
-        const dv=await exec(0x0826,u32(0x100));
-        const rc=dv.getUint32(0,!0),fl=dv.getUint32(4,!0);
-        if(rc===1){
-          let recs=parseBuf(new DataView(dv.buffer,dv.byteOffset+8,Math.min(fl,dv.byteLength-8)));
+        const dv=await exec(0x0826,u32(0x100)),rc=dv.getUint32(0,!0),fl=dv.getUint32(4,!0);
+        if(rc===1){let recs=parseBuf(new DataView(dv.buffer,dv.byteOffset+8,Math.min(fl,dv.byteLength-8)));
           if(first&&recs.length){recs=recs.slice(-1);first=false}
-          for(const x of recs){
-            let T=lastTs==null?1:(x.ts-lastTs)/1000;lastTs=x.ts;
-            if(!(T>0))T=1;push(x.cr,Math.min(5,Math.max(.2,T)),x.dr);
-          }
-        }
-        if(S.charge!=null)$('bat').textContent='Akku '+Math.round(S.charge)+' %';
-      }catch(e){dbg('Lesefehler: '+e.message)}
-      await new Promise(r=>setTimeout(r,500));
+          for(const x of recs){let T=lastTs==null?1:(x.ts-lastTs)/1000;lastTs=x.ts;if(!(T>0))T=1;push(x.cr,Math.min(5,Math.max(.2,T)),x.dr)}}
+        if(S.charge!=null)$('bat').textContent=Math.round(S.charge)+'%';
+      }catch(e){dbg('Read: '+e.message)}
+      if(Date.now()-lastSpec>5000&&specErr<3){lastSpec=Date.now();try{await readSpectrum()}catch(e){specErr++;dbg('Spectrum: '+e.message)}}
+      await new Promise(r=>setTimeout(r,Math.max(0,120-(performance.now()-t0))));
     }
-  }catch(e){$('st').textContent='Fehler';dbg(String(e.message||e))}
+  }catch(e){$('st').textContent='Error';$('cerr').textContent=String(e.message||e)}
 }
-function disconnect(){run=false;try{gdev&&gdev.gatt.connected&&gdev.gatt.disconnect()}catch(e){}S.demo=false;$('st').textContent='Getrennt';$('bConn').textContent='Verbinden'}
+function disconnect(){run=false;try{gdev&&gdev.gatt.connected&&gdev.gatt.disconnect()}catch(e){}}
 
-/* ---------- Demo ---------- */
-let demoT=null,demoBoost=0;
-function demo(){
-  audioInit();
-  if(S.demo){S.demo=false;clearInterval(demoT);$('st').textContent='Demo aus';return}
-  S.demo=true;S.dscale=1;S.charge=100;$('st').dataset.base='DEMO';$('st').textContent='DEMO';
-  demoT=setInterval(()=>{
-    demoBoost=(Math.floor(Date.now()/15000)%4===3)?40:0;
-    const cps=poisson(6+demoBoost);push(cps,1,cps/CPS_PER_USVH);
-  },1000);
+/* ---------- UI wiring ---------- */
+$$('#nav button').forEach(b=>b.onclick=()=>setPage(+b.dataset.p));
+$('bConn').onclick=connect;
+const menu=on=>$('menu').classList.toggle('on',on);
+$('bMenu').onclick=()=>{sync();menu(true)};$('bClose').onclick=()=>menu(false);$('menu').onclick=e=>{if(e.target.id==='menu')menu(false)};
+$$('#uSeg button').forEach(b=>b.onclick=()=>{cfg.unit=+b.dataset.u;save();sync()});
+$$('#smSeg button').forEach(b=>b.onclick=()=>{cfg.sm=b.dataset.s;save();sync()});
+['t1','t2','t3'].forEach((id,i)=>$(id).onchange=e=>{const v=cfg.thr.slice();v[i]=parseFloat(e.target.value);
+  if(v[0]>=.01&&v[0]<v[1]&&v[1]<v[2]&&v[2]<=250){cfg.thr=v;save()}else{e.target.value=cfg.thr[i];dbg('Need 0.01 ≤ warning < high < evacuate ≤ 250')}});
+$('alOn').onchange=e=>{cfg.alarm=e.target.checked;save()};$('snd').onchange=e=>{audioInit();cfg.sound=e.target.checked;save()};
+$('vol').oninput=e=>{cfg.vol=+e.target.value;save()};
+$$('[data-c]').forEach(el=>el.onchange=()=>{cfg.trig[el.dataset.c]=el.checked;save()});
+$('bMute').onclick=()=>{if(level){muted=true;mutedLevel=level}menu(false)};
+$('bRstD').onclick=()=>{S.dbase=S.dint};$('bRstP').onclick=()=>{S.peak=0};
+$('bRstS').onclick=()=>{S.diffs=[];ID={ids:[],msg:'Collecting spectrum 0/400'};lockName=null};
+$('bDisc').onclick=()=>{menu(false);disconnect()};
+function sync(){
+  $$('#uSeg button').forEach(b=>b.classList.toggle('on',+b.dataset.u===cfg.unit));$$('#smSeg button').forEach(b=>b.classList.toggle('on',b.dataset.s===cfg.sm));
+  ['t1','t2','t3'].forEach((id,i)=>$(id).value=cfg.thr[i]);$('alOn').checked=cfg.alarm;$('snd').checked=cfg.sound;$('vol').value=cfg.vol;
+  $$('[data-c]').forEach(el=>el.checked=!!cfg.trig[el.dataset.c]);
 }
-
-/* ---------- Bedienung ---------- */
-$('bConn').onclick=()=>run?disconnect():connect();
-$('bDemo').onclick=demo;
-$('bUnit').onclick=()=>{cfg.unit=(cfg.unit+1)%4;save()};
-$('bMute').onclick=()=>{if(level){muted=true;mutedLevel=level}};
-$('bSnd').onclick=()=>{audioInit();cfg.sound=!cfg.sound;save()};
-$('bRst').onclick=()=>{S.dbase=S.dint};
-$('bPeak').onclick=()=>{S.peak=0};
-['t1','t2','t3'].forEach((id,i)=>{
-  const el=$(id);el.value=cfg.thr[i];
-  el.onchange=()=>{
-    const v=cfg.thr.slice();v[i]=parseFloat(el.value);
-    if(v[0]>=.01&&v[0]<v[1]&&v[1]<v[2]&&v[2]<=250){cfg.thr=v;save();dbg('Schwellen gespeichert')}
-    else{el.value=cfg.thr[i];dbg('Bedingung: 0,01 ≤ Warnung < Hochalarm < Evakuieren ≤ 250')}
-  };
-});
-$('vol').value=cfg.vol;$('vol').oninput=e=>{cfg.vol=parseFloat(e.target.value);save()};
-$('sm').value=cfg.sm;$('sm').onchange=e=>{cfg.sm=e.target.value;save()};
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&run){try{navigator.wakeLock&&navigator.wakeLock.request('screen')}catch(e){}}});
-requestAnimationFrame(draw);
+sync();requestAnimationFrame(draw);
 </script>
 </body>
 </html>
